@@ -1,0 +1,8 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+
+# Hướng dẫn cho Claude – không đưa lên git
+CLAUDE.md
+CLAUDE.local.md
+.claude/
