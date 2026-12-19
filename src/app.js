@@ -154,8 +154,9 @@ const codeData = (l, d) => valueOf(l.src || 'ma', 'raw', d).trim() || d.ma || ''
 const mctx = document.createElement('canvas').getContext('2d');
 function textW(s, px, bold) { mctx.font = `${bold ? 700 : 500} ${px}px "Be Vietnam Pro", sans-serif`; return mctx.measureText(s).width }
 function tagSVG(d, t, o = {}) {
-  const k = 10, W = t.L * k, H = t.H * k, xA = t.wl * k, xB = (t.x2 ?? t.L - t.wr) * k, th = Math.max(20, H * .3), y1 = (H - th) / 2, y2 = y1 + th, r = Math.min(8, H / 6);
-  const shape = `M${r},0H${xA - r}Q${xA},0 ${xA},${r}V${y1}H${xB}V${r}Q${xB},0 ${xB + r},0H${W - r}Q${W},0 ${W},${r}V${H - r}Q${W},${H} ${W - r},${H}H${xB + r}Q${xB},${H} ${xB},${H - r}V${y2}H${xA}V${H - r}Q${xA},${H} ${xA - r},${H}H${r}Q0,${H} 0,${H - r}V${r}Q0,0 ${r},0Z`;
+  const k = 10, W0 = t.L * k, H = t.H * k, xA = t.wl * k, xB = (t.x2 ?? t.L - t.wr) * k, th = Math.max(20, H * .3), y1 = (H - th) / 2, y2 = y1 + th, r = Math.min(8, H / 6);
+  const W = xB + t.wr * k, tail = Math.min(W0 - W, 100) > 1 ? Math.min(W0 - W, 100) : 0, d1 = H * .4, d2 = H * .6;
+  const shape = `M${r},0H${xA - r}Q${xA},0 ${xA},${r}V${y1}H${xB}V${r}Q${xB},0 ${xB + r},0H${W - r}Q${W},0 ${W},${r}${tail ? `V${d1}H${W + tail}V${d2}H${W}` : ''}V${H - r}Q${W},${H} ${W - r},${H}H${xB + r}Q${xB},${H} ${xB},${H - r}V${y2}H${xA}V${H - r}Q${xA},${H} ${xA - r},${H}H${r}Q0,${H} 0,${H - r}V${r}Q0,0 ${r},0Z`;
   const c = S.tag, ox = 0, oy = 0, L = o.lines || { L: c.left, R: c.right };
   const wing = (side, x0, w) => {
     const ls = L[side] || []; if (!ls.length) return '';
@@ -173,7 +174,7 @@ function tagSVG(d, t, o = {}) {
     const rot = side === 'R' && c.rot ? ` transform="rotate(180 ${x0 + w / 2} ${H / 2})"` : '';
     return `<g clip-path="url(#c${side}${o.id || ''})"><g${rot}><g transform="translate(${side === 'R' && c.rot ? -ox : ox} ${side === 'R' && c.rot ? -oy : oy})">${out}</g></g></g>`;
   };
-  return `<svg viewBox="-6 -6 ${W + 12} ${H + 12}" role="img" aria-label="Xem trước tem ${esc(t.name)}">
+  return `<svg viewBox="-6 -6 ${W + tail + 12} ${H + 12}" role="img" aria-label="Xem trước tem ${esc(t.name)}">
   <defs><clipPath id="cL${o.id || ''}"><rect x="0" y="0" width="${xA}" height="${H}"/></clipPath><clipPath id="cR${o.id || ''}"><rect x="${xB}" y="0" width="${t.wr * k}" height="${H}"/></clipPath></defs>
   <path d="${shape}" fill="#fffdf7" stroke="#c9b993" stroke-width="1.5" style="filter:drop-shadow(0 3px 5px rgb(0 0 0/.18))"/>
   <line x1="${(xA + xB) / 2}" y1="${y1 + 3}" x2="${(xA + xB) / 2}" y2="${y2 - 3}" stroke="#c9b993" stroke-dasharray="3 4"/>
@@ -436,7 +437,7 @@ async function saveEdit(andPrint) {
   const o = read('r'), it0 = byId(editing), extra = { ...(it0?.extra || {}) }, has = k => !!$('r-' + k);
   for (const c of cols) if (inExtra(c) && has(c.k)) extra[c.k] = rawOf(c.k, 'r');
   /* ô nào đang ẩn (mẫu tem không in) thì giữ nguyên giá trị cũ của món */
-  const input = { id: editing, ma: has('ma') ? o.ma : it0.ma, ten: has('ten') ? o.ten : it0.ten, loai: has('loai') ? o.loai : it0.loai, tong: altT('tong') ? '' : rawOf('tong', 'r'), da: altT('da') ? '' : has('da') ? rawOf('da', 'r') : wIn(it0.da), cong: has('cong') ? o.cong : it0.cong, ncc: has('ncc') ? o.ncc : it0.ncc, sl: has('sl') ? o.sl : it0.sl, extra };
+  const input = { id: editing, ma: has('ma') ? o.ma : it0.ma, ten: has('ten') ? o.ten : it0.ten, loai: has('loai') ? o.loai : it0.loai, tong: altT('tong') ? wIn(it0.tong) : rawOf('tong', 'r'), da: !altT('da') && has('da') ? rawOf('da', 'r') : wIn(it0.da), cong: has('cong') && !altT('cong') ? o.cong : it0.cong, ncc: has('ncc') ? o.ncc : it0.ncc, sl: has('sl') ? o.sl : it0.sl, extra };
   busy = true;
   let res;
   try { res = await call('item_save', { input }) } catch (e) { busy = false; toast(e); return }
@@ -757,7 +758,7 @@ $('tdlg').addEventListener('cancel', e => { e.preventDefault(); $('td-cancel').c
 const TYPES = [['text', 'Chữ (gõ tự do)'], ['wt', 'Trọng lượng'], ['money', 'Tiền'], ['n', 'Số']];
 /* Kiểu dữ liệu: mọi thành phần dùng chung 1 danh sách. Vài thành phần hệ thống cần kiểu cố định thì khoá lại, ghi lý do. */
 const LOCK = { ma: ['text', 'Mã tự sinh'], gio: ['text', 'Tự ghi giờ nhập'] };
-const curType = c => LOCK[c.k]?.[0] || c.t || (c.wt ? 'wt' : c.money ? 'money' : c.n ? 'n' : 'text');
+const curType = c => LOCK[c.k]?.[0] || c.t || NATIVE[c.k] || (c.wt ? 'wt' : c.money ? 'money' : c.n ? 'n' : 'text');
 const typeSel = c => `<select class="mini" data-a="ty" aria-label="Kiểu dữ liệu"${LOCK[c.k] ? ` disabled title="${LOCK[c.k][1]} nên kiểu cố định"` : ''}>${TYPES.map(([v, l]) => `<option value="${v}"${curType(c) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
 const typeName = c => c.k === 'ma' ? 'Tự sinh' : c.k === 'gio' ? 'Tự ghi giờ' : c.calc ? 'Tự tính' : c.wt ? 'Trọng lượng' : c.money ? 'Tiền' : c.n ? 'Số' : 'Chữ';
 function addComp(n) { const k = 'x' + Date.now().toString(36); cols.push({ k, l: n, w: 120, on: 1, keep: 0, dl: 'dl-' + k }); saveCols(); return k }
@@ -767,8 +768,8 @@ function drawComps() {
     <input data-a="l" value="${esc(labelOf(c.k, tp))}" aria-label="Tên thành phần" autocomplete="off">
     ${typeSel(c)}
     ${isW(c.k) ? `<select class="mini" data-a="gf" title="Cách ghi trong bảng nhập">${WFMTS.map(([v, l]) => `<option value="${v}"${gfmt(c.k, tp) === v ? ' selected' : ''}>Bảng: ${l}</option>`).join('')}</select>` : '<span></span>'}
-    ${c.calc || LOCK[c.k] ? '<span></span>' : `<input data-a="def" value="${esc(c.def || '')}" placeholder="Mặc định khi nhập mới" title="Khi nhập món mới, ô này tự điền sẵn giá trị này (sửa được)" autocomplete="off">`}
-    <span class="cuse${u.has(c.k) ? ' on' : ''}">${u.has(c.k) ? 'Có in trên mẫu' : ESS[c.k] ? 'Luôn có trong bảng' : 'Không in'}</span>
+    ${c.calc || LOCK[c.k] ? '<span></span>' : `<input data-a="def" value="${esc(c.def || '')}" placeholder="Mặc định" title="Khi nhập món mới, ô này tự điền sẵn giá trị này (sửa được)" autocomplete="off">`}
+    <span class="cuse${u.has(c.k) ? ' on' : ''}">${u.has(c.k) ? 'Có in trên mẫu' : ESS[c.k] ? 'Luôn có' : 'Không in'}</span>
     <label class="chk" title="Tích để cột này luôn hiện trong bảng nhập, kể cả khi mẫu mặc định không in"><input type="checkbox" data-a="pin"${ESS[c.k] || c.pin ? ' checked' : ''}${ESS[c.k] ? ' disabled' : ''}> Luôn hiện</label>
     ${c.calc || c.k === 'ma' ? '<span></span>' : `<label class="chk"><input type="checkbox" data-a="keep"${c.keep ? ' checked' : ''}> Giữ cho món sau</label>`}
     ${isExtra(c.k) ? '<button class="btn sm" data-a="del" type="button">Xoá</button>' : '<span></span>'}</div>`).join('');

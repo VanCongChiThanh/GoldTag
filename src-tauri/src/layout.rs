@@ -111,13 +111,13 @@ pub fn value_of(k: &str, f: &str, it: &Item, s: &PrintSettings) -> String {
         "loai" => typed(it.loai.clone(), f, &w),
         "ncc" => typed(it.ncc.clone(), f, &w),
         // thành phần đổi sang kiểu khác thì giá trị gõ tự do nằm trong extra
-        "tong" | "da" | "vang" | "sl" if alt(it, k).is_some() => typed(alt(it, k).unwrap(), f, &w),
+        "tong" | "da" | "vang" if !matches!(f, "cpl" | "full" | "chi" | "raw" | "gon") && alt(it, k).is_some() => typed(alt(it, k).unwrap(), f, &w),
         "tong" => w(it.tong),
         "da" => w(it.da),
         "vang" => w(it.vang()),
         // tiền công kiểu "Chữ": gõ sao in vậy (lưu trong extra)
         // tiền công kiểu khác "Tiền": lưu dạng chữ trong extra
-        "cong" if it.cong == 0 && alt(it, k).is_some() => typed(alt(it, k).unwrap(), f, &w),
+        "cong" if !matches!(f, "vnd" | "k") && alt(it, k).is_some() => typed(alt(it, k).unwrap(), f, &w),
         "cong" if f == "k" => money((it.cong + 500) / 1000),
         "cong" => money(it.cong),
         "sl" => typed(it.sl.to_string(), f, &w),
@@ -479,6 +479,13 @@ mod tests {
         assert_eq!(line_text(&[seg("", "loai", ""), seg("   C: ", "cong", "k")], &it, &s), "610   C: 280");
         assert_eq!(line_text(&[seg("NSX: ", "xnsx", "")], &it, &s), "NSX: dn ttdanh");
         assert_eq!(line_text(&[seg("xx vnam", "", "")], &it, &s), "xx vnam");
+        // đổi kiểu sang chữ: in chữ đã gõ; đổi về kiểu gốc (f là cách ghi số): in lại số
+        it.extra.insert("tong".into(), "hai chỉ".into());
+        it.extra.insert("cong".into(), "miễn".into());
+        assert_eq!(value_of("tong", "", &it, &s), "hai chỉ");
+        assert_eq!(value_of("tong", "raw", &it, &s), "522");
+        assert_eq!(value_of("cong", "", &it, &s), "miễn");
+        assert_eq!(value_of("cong", "k", &it, &s), "280");
         assert_eq!(code_data(&Line::code("bar", "xnsx"), &it, &s), "dn ttdanh");
         assert_eq!(code_data(&Line::code("bar", "xkhong"), &it, &s), it.ma);
         it.extra.insert("xhot".into(), "0,135".into());

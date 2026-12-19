@@ -166,7 +166,7 @@ pub fn save_item(c: &mut Connection, inp: ItemInput) -> Result<Saved, String> {
     if tong <= 0 && !tong_txt {
         return Err("Chưa nhập TL tổng".into());
     }
-    if da > tong {
+    if !tong_txt && da > tong {
         return Err("TL đá lớn hơn TL tổng".into());
     }
     if inp.cong < 0 {
