@@ -37,7 +37,84 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
             value_json TEXT NOT NULL
          );",
     )?;
+    seed_template(&conn)?;
     Ok(conn)
+}
+
+/// Mẫu tem có sẵn của app (seed.json): máy mới cài là có ngay mẫu này làm mặc định.
+/// Máy đã cài mà mẫu vẫn y như mẫu gốc của bản cũ (chưa sửa) thì cũng được đổi sang mẫu này.
+/// Mẫu người dùng đã tự soạn thì không đụng tới.
+fn seed_template(c: &Connection) -> rusqlite::Result<()> {
+    use crate::settings::{Tag, TplDef};
+    let old = get_setting_raw(c, "tag")?;
+    let mut tag: Tag = match &old {
+        Some(v) => match serde_json::from_value(v.clone()) {
+            Ok(t) => t,
+            Err(_) => return Ok(()),
+        },
+        None => Tag::default(),
+    };
+    let js = |v: &Vec<crate::settings::Line>| serde_json::to_value(v).unwrap();
+    let org = Tag::default();
+    let same = |l, r| js(l) == js(&org.left) && js(r) == js(&org.right);
+    let untouched = tag.builder
+        && match tag.tpls.as_slice() {
+            [] => same(&tag.left, &tag.right),
+            [t] => same(&t.left, &t.right),
+            _ => false,
+        };
+    if old.is_some() && !untouched {
+        return Ok(());
+    }
+
+    let mut seed: Value = serde_json::from_str(include_str!("seed.json")).expect("seed.json");
+    let seed_cols = seed["cols"].as_array().cloned().unwrap_or_default();
+    // Tiền công của mẫu này gõ tự do; đã có món nhập bằng số tiền thì giữ kiểu Tiền.
+    let has_money: bool = c.query_row("SELECT EXISTS(SELECT 1 FROM items WHERE cong_vnd > 0)", [], |r| r.get(0))?;
+    if has_money {
+        for seg in seed["left"].as_array_mut().into_iter().flatten().flat_map(|l| l["segs"].as_array_mut().into_iter().flatten()) {
+            if seg["k"] == "cong" {
+                seg["f"] = "k".into();
+            }
+        }
+    }
+    let cols = match get_setting_raw(c, "cols")? {
+        Some(Value::Array(mut cur)) => {
+            for s in &seed_cols {
+                match cur.iter_mut().find(|x| x["k"] == s["k"]) {
+                    Some(x) if s["k"] == "cong" && !has_money => x["t"] = s["t"].clone(),
+                    Some(_) => {}
+                    None => cur.push(s.clone()),
+                }
+            }
+            cur
+        }
+        _ => {
+            let mut v = seed_cols;
+            if has_money {
+                for x in v.iter_mut().filter(|x| x["k"] == "cong") {
+                    x["t"] = "money".into();
+                }
+            }
+            v
+        }
+    };
+
+    tag.left = serde_json::from_value(seed["left"].take()).expect("seed.json left");
+    tag.right = serde_json::from_value(seed["right"].take()).expect("seed.json right");
+    tag.tpls = vec![TplDef {
+        id: "t1".into(),
+        name: "Mẫu của tiệm".into(),
+        left: tag.left.clone(),
+        right: tag.right.clone(),
+        ..Default::default()
+    }];
+    tag.active = "t1".into();
+    if tag.size == 1.0 {
+        tag.size = 0.85;
+    }
+    put_setting(c, "tag", &serde_json::to_value(&tag).unwrap())?;
+    put_setting(c, "cols", &Value::Array(cols))
 }
 
 pub fn now() -> String {
@@ -225,6 +302,8 @@ pub fn save_item(c: &mut Connection, inp: ItemInput) -> Result<Saved, String> {
                 params![ma, inp.ten.trim(), inp.loai.trim(), tong, da, inp.cong, inp.ncc.trim(), sl, extra, now()],
             )
             .map_err(db_err)?;
+            // Lấy id ngay: put_setting bên dưới cũng có thể INSERT và làm đổi last_insert_rowid.
+            let id = tx.last_insert_rowid();
             if ma == auto {
                 shop.next += 1;
                 // Bỏ qua các mã đã bị dùng tay.
@@ -233,7 +312,7 @@ pub fn save_item(c: &mut Connection, inp: ItemInput) -> Result<Saved, String> {
                 }
                 put_setting(&tx, "shop", &serde_json::to_value(&shop).unwrap()).map_err(db_err)?;
             }
-            tx.last_insert_rowid()
+            id
         }
     };
     tx.commit().map_err(db_err)?;
@@ -346,6 +425,34 @@ mod tests {
 
     fn mem() -> Connection {
         open(Path::new(":memory:")).unwrap()
+    }
+
+    #[test]
+    fn seeds_default_template() {
+        use crate::settings::Tag;
+        let has = |t: &Tag, k: &str| t.left.iter().chain(&t.right).any(|l| l.segs.iter().any(|s| s.k == k));
+        // máy mới: có sẵn mẫu và các cột của mẫu
+        let c = mem();
+        let t: Tag = get_setting(&c, "tag").unwrap();
+        assert!(has(&t, "xnsx") && has(&t, "xdc") && t.tpls.len() == 1 && t.active == "t1");
+        let cols = get_setting_raw(&c, "cols").unwrap().unwrap();
+        assert!(cols.as_array().unwrap().iter().any(|x| x["k"] == "xnsx"));
+        // bản cũ chưa sửa mẫu: đổi mẫu, giữ độ dời đã căn, giữ cột đang có
+        let old = Tag { ox: 0.6, ..Tag::default() };
+        put_setting(&c, "tag", &serde_json::to_value(&old).unwrap()).unwrap();
+        put_setting(&c, "cols", &serde_json::json!([{"k": "ma", "w": 99}])).unwrap();
+        seed_template(&c).unwrap();
+        let t: Tag = get_setting(&c, "tag").unwrap();
+        assert!(has(&t, "xnsx") && t.ox == 0.6);
+        assert_eq!(get_setting_raw(&c, "cols").unwrap().unwrap()[0]["w"], 99);
+        // mẫu tự soạn: giữ nguyên
+        let mut mine = t.clone();
+        mine.left.truncate(1);
+        mine.tpls[0].left.truncate(1);
+        let v = serde_json::to_value(&mine).unwrap();
+        put_setting(&c, "tag", &v).unwrap();
+        seed_template(&c).unwrap();
+        assert_eq!(get_setting_raw(&c, "tag").unwrap().unwrap(), v);
     }
 
     fn input(ma: &str, tong: &str, da: &str) -> ItemInput {

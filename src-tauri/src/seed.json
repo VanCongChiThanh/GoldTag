@@ -1,0 +1,29 @@
+{
+  "left": [
+    {"big": true, "bold": true, "code": "", "segs": [{"f": "", "k": "shop", "pre": ""}], "src": ""},
+    {"big": false, "bold": false, "code": "", "segs": [{"f": "", "k": "xnsx", "pre": "NSX: "}], "src": ""},
+    {"big": false, "bold": false, "code": "", "segs": [{"f": "", "k": "xdc", "pre": ""}], "src": ""},
+    {"big": false, "bold": true, "code": "", "segs": [{"f": "", "k": "loai", "pre": ""}, {"f": "", "k": "cong", "pre": "   C: "}], "src": ""}
+  ],
+  "right": [
+    {"big": false, "bold": true, "code": "", "segs": [{"f": "", "k": "ten", "pre": ""}], "src": ""},
+    {"big": false, "bold": true, "code": "", "segs": [{"f": "raw", "k": "tong", "pre": "TTL: "}, {"f": "raw", "k": "da", "pre": " h"}], "src": ""},
+    {"big": false, "bold": true, "code": "", "segs": [{"f": "gon", "k": "vang", "pre": "TLV: "}], "src": ""},
+    {"big": false, "bold": false, "code": "", "segs": [{"f": "", "k": "", "pre": "xx vnam"}], "src": ""}
+  ],
+  "cols": [
+    {"k": "ma", "keep": 0, "l": "Mã", "on": 1, "pin": 0},
+    {"k": "ten", "keep": 0, "l": "Tên món", "on": 1, "pin": 0},
+    {"k": "loai", "keep": 1, "l": "Loại vàng", "on": 1, "pin": 0},
+    {"k": "tong", "keep": 0, "l": "TL tổng (chỉ)", "on": 1, "pin": 0},
+    {"k": "da", "keep": 0, "l": "TL đá (chỉ)", "on": 1, "pin": 0},
+    {"k": "vang", "keep": 0, "l": "TL vàng", "on": 1, "pin": 0},
+    {"k": "cong", "keep": 1, "l": "Tiền công", "on": 1, "pin": 0, "t": "text"},
+    {"k": "ncc", "keep": 1, "l": "Nhà cung cấp", "on": 0, "pin": 0},
+    {"k": "sl", "keep": 0, "l": "Số tem", "on": 1, "pin": 0},
+    {"k": "ghichu", "keep": 0, "l": "Ghi chú", "on": 0, "pin": 0},
+    {"k": "gio", "keep": 0, "l": "Giờ nhập", "on": 0, "pin": 0},
+    {"k": "xnsx", "keep": 1, "l": "NSX", "on": 1, "pin": 0, "t": "text"},
+    {"k": "xdc", "keep": 1, "l": "Địa chỉ NSX", "on": 1, "pin": 0, "t": "text"}
+  ]
+}

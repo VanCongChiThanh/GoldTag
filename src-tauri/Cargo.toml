@@ -1,6 +1,6 @@
 [package]
 name = "goldtag"
-version = "0.1.0"
+version = "0.1.1"
 description = "GoldTag – in tem nữ trang ra máy in Godex (EZPL)"
 edition = "2021"
 

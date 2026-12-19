@@ -735,6 +735,7 @@ $('presets').onclick = e => {
   const p = PRESETS.find(x => x[0] === b.dataset.p); if (!p) return;
   for (const [k, l] of p[3] || []) ensureComp(k, l);
   const m = p[2]();
+  for (const l of [...m.L, ...m.R]) for (const g of l.segs) if (g.k) g.f = fitF(g.k, g.f);
   draft = { id: newId(), name: uniqName(p[0] === 'trong' ? 'Mẫu mới' : p[1]), left: m.L, right: m.R, labels: {}, isNew: true };
   dirty = true; showEdit(); $('t-name').focus(); $('t-name').select();
 };
