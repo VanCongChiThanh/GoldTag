@@ -161,7 +161,9 @@ pub struct Saved {
 pub fn save_item(c: &mut Connection, inp: ItemInput) -> Result<Saved, String> {
     let tong = crate::weight::parse(&inp.tong)?;
     let da = crate::weight::parse(&inp.da)?;
-    if tong <= 0 {
+    // TL tổng kiểu khác "Trọng lượng" thì nằm trong extra (gõ tự do)
+    let tong_txt = inp.extra.get("tong").and_then(|v| v.as_str()).is_some_and(|x| !x.trim().is_empty());
+    if tong <= 0 && !tong_txt {
         return Err("Chưa nhập TL tổng".into());
     }
     if da > tong {
@@ -311,7 +313,15 @@ pub fn all_settings(c: &Connection) -> rusqlite::Result<Map<String, Value>> {
     use crate::settings::{Prn, Tag};
     let mut m = Map::new();
     m.insert("shop".into(), serde_json::to_value(get_setting::<Shop>(c, "shop")?).unwrap());
-    m.insert("tag".into(), serde_json::to_value(get_setting::<Tag>(c, "tag")?).unwrap());
+    // Mẫu tem cũ (tích ô + xếp 2 mặt) được đổi sang dạng từng dòng cho trình soạn mẫu.
+    let mut tag = get_setting::<Tag>(c, "tag")?;
+    if !tag.builder {
+        let (l, r) = tag.lines();
+        tag.left = l;
+        tag.right = r;
+        tag.builder = true;
+    }
+    m.insert("tag".into(), serde_json::to_value(tag).unwrap());
     m.insert("prn".into(), serde_json::to_value(get_setting::<Prn>(c, "prn")?).unwrap());
     m.insert("ui".into(), get_setting_raw(c, "ui")?.unwrap_or(Value::Object(Map::new())));
     m.insert("cols".into(), get_setting_raw(c, "cols")?.unwrap_or(Value::Null));

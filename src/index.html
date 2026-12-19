@@ -25,12 +25,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.45 "Be Viet
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 [hidden]{display:none!important}
-.app{min-height:100vh;display:flex;flex-direction:column;background:var(--panel)}
-#v-work,#v-set{flex:1}
+.app{height:100vh;display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.top,.status{flex:none}
+#v-work{flex:1;min-height:0;display:flex;flex-direction:column}
+#v-set{flex:1;min-height:0;overflow:auto}
 .top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05em}
-.logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(145deg,#f3d27a,#b8862b);display:grid;place-items:center;color:#5a3c05;font-size:13px;font-weight:700;flex:none}
-.nav{display:flex;gap:4px;margin-left:auto}
+.logo{width:34px;height:34px;flex:none;display:block}
+.nav{display:flex;gap:4px}.sprn{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
 .nav button{border:0;background:none;height:42px;padding:0 16px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--mute);font-size:15px}
 .nav button.on{background:var(--ink);color:var(--panel)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
@@ -44,14 +46,30 @@ button,input,select{font:inherit;color:inherit}
 kbd{font:600 11px/1 "Be Vietnam Pro",sans-serif;border:1px solid currentColor;border-radius:4px;padding:3px 5px;opacity:.8}
 
 /* entry view */
-.strip{display:flex;align-items:center;gap:18px;padding:10px 16px;background:var(--sunk);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.strip .stage svg{width:min(460px,90vw);height:auto;display:block}
+.strip{flex:none;height:112px;display:flex;align-items:center;gap:18px;padding:8px 16px;background:var(--sunk);border-bottom:1px solid var(--line);overflow:hidden}
+.strip .stage{flex:none;width:330px}
+.strip .stage svg{width:330px;height:auto;display:block}
+.strip .info{flex:1;max-width:none;gap:6px}
+.strip .info>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .info{min-width:0}
+.strip .info>.pvrow{display:flex;align-items:center;gap:8px;overflow:visible;padding:2px 0}
+.pvrow .btn{flex:none;height:32px;padding:0 12px;font-size:14px}
+.pvrow .pvl{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvrow .btn.hide{display:none}
+.strip{transition:height .15s}
+.stwrap{position:relative;flex:none}.strip .stage{cursor:zoom-in}
+.zbtn{position:absolute;right:4px;bottom:4px;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--mute);cursor:pointer;opacity:.85}.zbtn:hover{opacity:1;color:var(--ink)}
+.zdlg{width:min(1000px,94vw);padding:18px;border:0;border-radius:14px;background:var(--panel);box-shadow:0 20px 60px -10px rgb(0 0 0/.5);cursor:zoom-out}.zdlg::backdrop{background:rgb(0 0 0/.5)}.zdlg svg{width:100%;height:auto;display:block}
+#tb tr.edit td{background:var(--goldbg);padding:6px 4px;border-top:2px solid var(--gold);border-bottom:2px solid var(--gold)}
+#tb tr.edit td.lead{text-align:center;font-weight:700;color:var(--gold);font-size:.85em}
+.racts{display:flex;gap:4px}.racts .btn{flex:1;height:calc(var(--fs)*2.9);padding:0 6px}
+@media(max-width:760px){.strip .stage,.strip .stage svg{width:240px}.strip .help{display:none}}
 .info{font-size:14px;color:var(--mute);display:grid;gap:4px;max-width:520px}
 .info b{color:var(--ink)}
 .pvl{font-size:13px;font-weight:700;color:var(--panel);background:var(--ink);border-radius:6px;padding:3px 10px;justify-self:start}
 .pvl.row{background:var(--gold);color:#fff}
 .hint{font-weight:600;color:var(--ink);font-size:15px}.hint.bad{color:var(--red)}
-.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px}
+.bar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 6px}
 .search{flex:1;min-width:180px;max-width:320px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:16px}
 .sp{flex:1}
 .cols{position:relative}
@@ -61,8 +79,9 @@ kbd{font:600 11px/1 "Be Vietnam Pro",sans-serif;border:1px solid currentColor;bo
 .pop label{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
 .pop .add{display:flex;gap:6px;margin-top:10px}
 .pop .add input{flex:1;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
-.mode{font-size:13px;color:var(--mute);padding:0 16px 6px;min-height:24px}.mode b{color:var(--red)}
-.scroll{overflow-x:auto;padding:0 16px}
+.mode{flex:none;font-size:13px;color:var(--mute);padding:0 16px 6px;min-height:24px}.mode b{color:var(--red)}
+.scroll{flex:1;min-height:0;overflow:auto;padding:0 16px 8px}
+.grid thead{position:sticky;top:0;z-index:5}
 table.grid{border-collapse:separate;border-spacing:0;table-layout:fixed}
 .grid th{position:relative;text-align:left;font-weight:700;font-size:.85em;padding:8px 10px;background:var(--sunk);border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none}
 .grid th.n{text-align:right}
@@ -94,10 +113,14 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);vertical-ali
 .tag{font-size:.8em;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--redbg);color:var(--red)}
 .tag.ok{background:var(--okbg);color:var(--ok)}
 .empty{padding:28px;text-align:center;color:var(--mute)}
-.foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;font-size:15px;color:var(--mute);border-top:1px solid var(--line);margin-top:8px}
+.foot{flex:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;font-size:15px;color:var(--mute);border-top:1px solid var(--line)}
+.pager{display:flex;align-items:center;gap:6px}
+.pager .btn{width:42px;padding:0;font-size:20px}
+.pager span{min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+.pager select{height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;font-size:15px}
 
 /* settings view */
-.set{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:640px}
+.set{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
 .snav{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:4px;background:var(--sunk)}
 .snav button{text-align:left;border:0;background:none;padding:10px 14px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--mute);min-height:44px;font-size:15px}
 .snav button small{display:block;font-weight:400;font-size:12px}
@@ -105,14 +128,15 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);vertical-ali
 .sbody{padding:0 0 24px}
 .spv{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .spv .stage svg{width:min(560px,86vw);height:auto;display:block}
-.spv .info{max-width:300px}
-.sec{padding:18px 22px;max-width:860px}
+.spv .info{max-width:560px}
+.sec{padding:18px 22px;max-width:1100px}
 .sec h3{font-size:20px;margin:0 0 4px}
 .sec>p{margin:0 0 18px;color:var(--mute);font-size:15px}
 .card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .card h4{margin:0 0 12px;font-size:15px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 14px}
 .fgrid .w2{grid-column:span 2}
+.fgrid .full{grid-column:1/-1}
 .f label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .f input,.f select{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:16px}
 .f input.n{text-align:right;font-variant-numeric:tabular-nums}
@@ -134,7 +158,96 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);vertical-ali
 .lays{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .lay{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);cursor:pointer;display:grid;gap:8px;text-align:center;font-weight:600;font-size:15px}
 .lay svg{width:100%;height:auto}
-.lay.on{border-color:var(--red);background:var(--redbg)}
+.lay.on,.lay.armed{border-color:var(--red);background:var(--redbg)}
+.lay span.armed{color:var(--red)}
+.lay .using{color:var(--red)}
+/* danh sách mẫu */
+.custgrid{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px;align-items:center}
+.custfig{width:100%;height:auto;color:var(--mute)}
+@media(max-width:800px){.custgrid{grid-template-columns:1fr}}
+.offn{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.ruler{margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:10px}.ruler p{margin:6px 0 10px;font-size:14px;color:var(--mute)}.offn label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.offn input{width:110px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px;font-size:16px;text-align:right}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tcard{border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--panel);display:grid;gap:8px;align-content:start}
+.tcard.def{border-color:var(--gold);background:var(--goldbg)}
+.tthumb{border:0;background:none;padding:0;cursor:pointer}.tthumb svg{width:100%;height:auto;display:block}
+.tname{display:flex;gap:8px;align-items:center;min-width:0}.tname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tname .defb{position:static;flex:none}
+.tacts{display:flex;gap:6px;flex-wrap:wrap}
+.tcard.add{border-style:dashed;cursor:pointer;place-items:center;align-content:center;min-height:150px;font-weight:700;color:var(--mute);font-size:16px}
+.tcard.add span{font-size:34px;line-height:1}
+/* popup sửa mẫu */
+.tdlg{width:min(1120px,96vw);max-height:92vh;padding:0;border:0;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px -10px rgb(0 0 0/.5)}
+.tdlg[open]{display:flex;flex-direction:column}
+.tdlg::backdrop{background:rgb(0 0 0/.45)}
+.dh{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh b{font-size:18px;white-space:nowrap}
+.dh input{flex:1;max-width:420px;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px;font-size:16px;font-weight:700}
+.dx{margin-left:auto;width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font-size:18px}
+.db{flex:1;min-height:0;overflow:auto;padding:0 16px 16px}
+.db h4{margin:18px 0 6px;font-size:15px}
+.dpv{position:sticky;top:0;z-index:3;background:var(--sunk);margin:0 -16px;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.dpv .stage,.dpv .stage svg{width:min(460px,80vw);display:block}
+#td-warn{font-size:14px;color:var(--mute)}#td-warn b{color:var(--red)}
+#td-pick{padding-top:14px}
+.df{display:flex;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.tdmsg{flex:1;min-width:0;font-size:14px;color:var(--red);font-weight:600}
+.lay{position:relative}
+.defb{position:absolute;top:6px;left:8px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--gold);border-radius:6px;padding:1px 7px}
+.editbox{border:2px solid var(--red);border-radius:14px;padding:14px 14px 0;margin-bottom:16px}
+.editbox .card{background:var(--panel)}
+.edith{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.edith span{font-weight:700}
+.edith input{flex:1 1 220px;max-width:360px;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px;font-size:16px;font-weight:700}
+.cuse{font-size:13px;color:var(--mute);white-space:nowrap}.cuse.on{color:var(--gold);font-weight:700}
+.tplbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.tplbar label{font-size:14px;color:var(--mute)}
+.tplbar input{flex:1 1 220px;max-width:360px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px;font-size:15px}
+.cnote{margin:-4px 0 12px;font-size:14px;color:var(--mute)}
+.btn.sm{height:36px;padding:0 12px;font-size:14px}
+.btn.armed{border-color:var(--red);color:var(--red);background:var(--redbg)}
+/* trình soạn dòng trên tem */
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin:12px 0 4px}
+.sides.one{grid-template-columns:minmax(0,720px)}
+.side{border:1px solid var(--line);border-radius:10px;background:var(--sunk);padding:10px;min-width:0}
+.sideh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 8px}
+.sideh span{font-size:13px;color:var(--mute)}.sideh em{color:var(--red);font-style:normal;font-weight:600}
+.lns{display:grid;gap:6px}
+.lns .none{margin:4px 2px;color:var(--mute);font-size:14px}
+.ln{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.ln.on{border-color:var(--red)}
+.ln .no{flex:none;width:20px;text-align:center;font-size:13px;font-weight:700;color:var(--mute)}
+.chips{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--sunk);border-radius:7px;height:34px;padding:0 9px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:2px;max-width:100%;overflow:hidden}
+.chip .pre{white-space:pre;color:var(--ink)}
+.chip .kv{background:var(--goldbg);color:var(--gold);font-weight:700;border-radius:5px;padding:2px 6px;white-space:nowrap}
+.chip .kv i{font-style:normal;font-weight:500;opacity:.8}
+.chip.on{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 25%,transparent)}
+.chip.add{width:34px;justify-content:center;font-size:18px;font-weight:700;color:var(--mute);border-style:dashed;background:var(--panel)}
+.cbadge{font-weight:700;font-size:14px}.cfrom{font-size:13px;color:var(--mute)}
+select.mini{height:34px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:0 6px;font-size:14px;max-width:180px}
+.tools{flex:none;display:flex;gap:3px}
+.tg{height:34px;min-width:34px;padding:0 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);cursor:pointer;font-size:13px;color:var(--mute)}
+.tg.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tg[disabled]{opacity:.35;cursor:default}
+.tg.del:hover,.tg.armed{color:var(--red);border-color:var(--red)}
+.segedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 10px;background:var(--panel);border:1px solid var(--red);border-radius:8px;padding:10px;margin:-2px 0 4px 28px}
+.segedit label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.segedit input,.segedit select{height:40px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:0 10px;font-size:15px;color:var(--ink)}
+.segedit input{white-space:pre}
+.segbtns{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.segedit small{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.addl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+/* thành phần */
+.comps{display:grid;gap:6px}
+.comp{display:grid;grid-template-columns:minmax(140px,220px) 150px 210px minmax(120px,200px) 110px auto auto auto;gap:10px;align-items:center;padding:4px 8px;border-radius:8px;background:var(--sunk)}
+.comp input[data-a="def"]{height:40px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:0 10px;font-size:15px;min-width:0}
+.comp input[data-a="l"]{height:40px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:0 10px;font-size:15px;min-width:0}
+.comp .ctype{font-size:13px;color:var(--mute)}
+.comp .chk{min-height:36px;font-size:14px;white-space:nowrap}
+.addc{display:flex;gap:8px;margin-top:10px;max-width:520px}
+.addc input{flex:1;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px;font-size:15px;min-width:0}
+@media(max-width:1000px){.comp{grid-template-columns:minmax(0,1fr) auto auto}.comp .ctype,.comp .cuse{display:none}}
 .pad .mid{font-size:12px;font-weight:600;color:var(--mute);line-height:1.2}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;min-height:40px}
 .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:6px}
@@ -159,11 +272,14 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
 .pinfo.bad{background:var(--redbg);color:var(--red)}
 .f select.pick{max-width:420px}
 .chk input{width:20px;height:20px}
+.bkpick{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bkpath{flex:1 1 360px;min-width:0;min-height:44px;display:flex;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);font-weight:600;overflow-wrap:anywhere}
+.bkpath.none{color:var(--mute);font-weight:400;border-style:dashed}
 .btn.armed{background:var(--red);border-color:var(--red);color:#fff}
 .note{max-width:1400px;margin:0 auto 24px;padding:0 16px;font-size:13px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--panel);padding:12px 18px;border-radius:10px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;font-size:15px;z-index:50}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){tr.new td{animation:none}.toast,.prog i{transition:none}}
+@media (prefers-reduced-motion:reduce){.strip{transition:none}tr.new td{animation:none}.toast,.prog i{transition:none}}
 @media(max-width:800px){.set{grid-template-columns:minmax(0,1fr)}.snav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.snav button{flex:none}.snav button small{display:none}.spv{position:static}}
 @media(max-width:600px){.app{border-radius:0;border-inline:0}.search{max-width:none}.nav{margin-left:0}.fgrid .w2{grid-column:auto}.frow{grid-template-columns:minmax(0,1fr) auto}.frow .ud{display:none}}
 </style>
@@ -171,20 +287,19 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><div class="logo">GT</div><span id="bname"></span></div>
+    <div class="brand"><img class="logo" src="logo.png" alt="gTag"><span id="bname"></span></div>
+    <span class="sprn" id="sprn"><span class="dot"></span>Máy in: …</span>
     <nav class="nav" id="nav"><button data-v="work" class="on">Nhập &amp; in</button><button data-v="set">Cài đặt</button></nav>
   </header>
 
   <!-- ENTRY VIEW -->
   <div id="v-work">
-    <section class="strip">
-      <div class="stage" id="stage"></div>
+    <section class="strip" id="strip">
+      <div class="stwrap"><div class="stage" id="stage" title="Bấm để xem tem to"></div><button class="zbtn" id="pvzoom" type="button" title="Xem tem to" aria-label="Xem tem to"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>
       <div class="info">
-        <span class="pvl" id="pvl"></span>
+        <div class="pvrow"><span class="pvl" id="pvl"></span><button class="btn hide" id="pvprint">In tem này</button><button class="btn hide" id="pvedit">Sửa món này</button><button class="btn hide" id="pvback">Quay lại dòng nhập</button></div>
         <span class="hint" id="hint"></span>
-        <span>Trọng lượng gõ theo chỉ: <b>1.235</b> hoặc <b>1c2p3,5</b></span>
-        <span>Enter: lưu · Ctrl Enter: lưu và in ngay · Esc: xoá dòng nhập</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn" id="pvprint">In tem này</button><button class="btn" id="pvback">Quay lại dòng nhập</button></div>
+        <span class="help">Gõ trọng lượng theo chỉ: <b>1.235</b> hoặc <b>1c2p3,5</b> · <b>Enter</b> lưu · <b>Ctrl Enter</b> lưu và in · <b>Esc</b> xoá dòng nhập</span>
       </div>
     </section>
     <div class="bar">
@@ -192,16 +307,19 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
       <input class="search" id="q" placeholder="Lọc theo mã, tên, loại… (Ctrl F)">
       <span class="sp"></span>
       <details class="cols" id="cols"><summary class="btn">Tuỳ chỉnh cột</summary>
-        <div class="pop"><p>Bật/tắt cột. Kéo mép tiêu đề cột để đổi độ rộng, bấm đúp vào mép để về mặc định.</p>
+        <div class="pop"><p>Bảng tự hiện các ô mà mẫu tem đang dùng có in. Tích thêm cột muốn luôn hiện. Kéo mép tiêu đề để đổi độ rộng, bấm đúp mép để về mặc định.</p>
           <div id="clist"></div>
           <div class="add"><input id="newcol" placeholder="Tên cột mới, vd: Size"><button class="btn" id="addcol" type="button">Thêm</button></div>
         </div>
       </details>
     </div>
     <div class="mode" id="mode">Dòng vàng là dòng nhập món mới</div>
-    <div class="scroll"><table class="grid" id="tbl"><colgroup id="cg"></colgroup><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    <div class="scroll" id="scroll"><table class="grid" id="tbl"><colgroup id="cg"></colgroup><thead id="th"></thead><tbody id="tb"></tbody></table></div>
     <div class="foot">
-      <span id="selinfo">Chưa chọn món nào</span><span class="sp"></span>
+      <span id="selinfo">Chưa chọn món nào</span>
+      <div class="pager"><button class="btn" id="pgprev" aria-label="Trang trước">‹</button><span id="pginfo"></span><button class="btn" id="pgnext" aria-label="Trang sau">›</button>
+        <select id="pgsize" aria-label="Số món mỗi trang"><option value="50">50 / trang</option><option value="100">100 / trang</option><option value="200">200 / trang</option><option value="500">500 / trang</option></select></div>
+      <span class="sp"></span>
       <button class="btn" id="mark" disabled>Đánh dấu đã in</button>
       <button class="btn" id="del" disabled>Xoá</button>
       <button class="btn pri" id="print"></button>
@@ -213,7 +331,7 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
     <div class="set">
       <nav class="snav" id="snav">
         <button data-s="shop" class="on">Thông tin tiệm<small>Tên in trên tem, mã hàng</small></button>
-        <button data-s="tpl">Mẫu tem<small>In gì, xếp 2 mặt, vị trí chữ</small></button>
+        <button data-s="tpl">Mẫu tem<small>Soạn dòng, thành phần, vị trí chữ</small></button>
         <button data-s="prn">Máy in<small>Tự dò tem, độ đậm</small></button>
         <button data-s="ui">Giao diện<small>Cỡ chữ, dòng, sao lưu</small></button>
       </nav>
@@ -238,12 +356,24 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
         </section>
 
         <section class="sec" data-s="tpl" hidden>
-          <h3>Mẫu tem</h3><p>Tích những thông tin cần in và chọn cách xếp 2 mặt. Tem phía trên đổi theo ngay.</p>
-          <div class="card"><h4>Loại cuộn tem đang dùng</h4><div class="tpls" id="rolls"></div></div>
-          <div class="card"><h4>Mã trên tem</h4><div class="seg big" id="t-bar"><button data-v="bar">Mã vạch</button><button data-v="qr">Mã QR</button><button data-v="none">Không in mã</button></div></div>
-          <div class="card"><h4>Thông tin cần in</h4><div class="ticks" id="ticks"></div></div>
-          <div class="card"><h4>Xếp 2 mặt tem</h4><div class="lays" id="lays"></div>
-            <label class="chk" style="margin-top:10px"><input type="checkbox" id="t-rot"> Lật ngược chữ mặt phải <span style="color:var(--mute)">— chỉ bật nếu gập tem xong thấy mặt sau bị ngược đầu</span></label></div>
+          <h3>Mẫu tem</h3><p>Mẫu có <b>★ Mặc định</b> là mẫu app dùng để in, và bảng nhập chỉ hiện các ô mẫu đó in. Bấm <b>Sửa</b> hoặc <b>Tạo mẫu mới</b> để soạn mẫu.</p>
+          <div class="card"><h4>Loại cuộn tem đang dùng</h4><div class="tpls" id="rolls"></div>
+            <div id="custbox" hidden>
+              <p class="cnote">Lấy thước đo một con tem thật (đơn vị mm, gõ được số lẻ như 23,5). Đo xong bấm <b>In khung căn chỉnh</b> ở dưới để kiểm tra.</p>
+              <div class="custgrid">
+                <svg class="custfig" viewBox="0 0 300 120" aria-hidden="true"><rect x="10" y="30" width="150" height="56" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><line x1="85" y1="30" x2="85" y2="86" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3"/><rect x="160" y="52" width="130" height="12" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  <g font-size="12" font-weight="700" fill="currentColor"><text x="32" y="62">TRÁI</text><text x="104" y="62">PHẢI</text><text x="210" y="80">đuôi</text></g>
+                  <g stroke="var(--red)" stroke-width="1.5" fill="var(--red)" font-size="12" font-weight="700"><line x1="10" y1="20" x2="160" y2="20"/><text x="80" y="15" stroke="none">B</text><line x1="10" y1="104" x2="290" y2="104"/><text x="146" y="118" stroke="none">C</text><line x1="4" y1="30" x2="4" y2="86"/><text x="164" y="44" stroke="none">A</text><line x1="166" y1="30" x2="166" y2="52"/></g></svg>
+                <div class="fgrid">
+                  <div class="f"><label for="cu-h">A · Chiều cao đầu tem</label><input id="cu-h" class="n" inputmode="decimal"></div>
+                  <div class="f"><label for="cu-head">B · Dài phần đầu tem (chỗ in chữ, tự chia đôi trái/phải)</label><input id="cu-head" class="n" inputmode="decimal"></div>
+                  <div class="f"><label for="cu-l">C · Dài cả con tem (tính cả đuôi)</label><input id="cu-l" class="n" inputmode="decimal"></div>
+                  <div class="f"><label for="cu-gap">Khe hở giữa 2 tem trên cuộn</label><input id="cu-gap" class="n" inputmode="decimal"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card"><h4>Các mẫu tem của tiệm</h4><div class="tcards" id="tpls"></div></div>
           <div class="card"><h4>Chữ trên tem</h4>
             <div class="cal">
               <div class="pad" id="pad">
@@ -253,12 +383,18 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
               </div>
               <div class="offs">
                 <span id="posr">Chữ đang ở vị trí chuẩn</span>
+                <div class="offn"><label>Dời ngang (mm)<input id="t-ox" class="n" inputmode="decimal"></label><label>Dời dọc (mm)<input id="t-oy" class="n" inputmode="decimal"></label></div>
                 <div class="f"><label>Cỡ chữ trên tem</label><div class="seg" id="t-size"><button data-v="0.85">Nhỏ</button><button data-v="1">Vừa</button><button data-v="1.15">To</button></div></div>
-                <div class="f"><label for="t-wfmt">Cách ghi trọng lượng</label><select id="t-wfmt"><option value="cpl">1c 3p 1li</option><option value="full">1 chỉ 3 phân 1 ly</option><option value="chi">1,31 chỉ</option></select></div>
-                <div><button class="btn pri" id="ptest">In 1 tem thử</button></div>
+                <div class="f"><label>Khoảng cách chữ giữa 2 mặt (phía chỗ gập)</label><div class="seg" id="fold"><button type="button" data-d="-0.4">− Gần lại</button><button type="button" disabled style="color:var(--ink);font-weight:700;min-width:80px" id="t-fold"></button><button type="button" data-d="0.4">Xa ra +</button></div></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="ptest">In 1 tem thử</button><button class="btn" id="pframe" type="button">In khung căn chỉnh</button></div>
+                <div class="ruler"><b>Căn tự động bằng thước</b>
+                  <p>① Bấm <b>In thước đo</b>: máy in một cây thước có số mm lên tem. ② Nhìn tem, đọc số nằm đúng <b>khe giữa 2 cánh</b> và số ở <b>mép phải đầu tem</b> (chỗ bắt đầu cái đuôi), gõ vào dưới. ③ Bấm <b>Áp dụng</b>, rồi in khung căn chỉnh để xem lại.</p>
+                  <div class="offn"><button class="btn" id="prule" type="button">In thước đo</button><label>Số ở khe giữa 2 cánh<input id="r-mid" class="n" inputmode="decimal"></label><label>Số ở mép phải đầu tem<input id="r-end" class="n" inputmode="decimal"></label><button class="btn pri" id="r-ok" type="button">Áp dụng</button></div>
+                </div>
+                <label class="chk"><input type="checkbox" id="t-rot"> Lật ngược chữ mặt phải <span style="color:var(--mute)">— chỉ bật nếu gập tem thấy mặt sau ngược đầu</span></label>
               </div>
             </div>
-            <p style="margin:12px 0 0;font-size:14px;color:var(--mute)">In thử thấy chữ lệch hay sát mép thì bấm mũi tên để dời, rồi in thử lại.</p>
+            <p style="margin:12px 0 0;font-size:14px;color:var(--mute)"><b>In khung căn chỉnh</b> in 2 khung viền đúng chỗ app sẽ in chữ. Khung lệch so với cánh tem thì: khung to/nhỏ hơn cánh → sửa kích thước cuộn; khung đúng cỡ nhưng lệch chỗ → dời chữ (mũi tên mỗi lần 0,2 mm, hoặc gõ số mm). Dương = sang phải / xuống.</p>
           </div>
         </section>
 
@@ -296,15 +432,15 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
           <div class="card"><div class="fgrid">
             <div class="f w2"><label>Cỡ chữ</label><div class="range"><input type="range" id="u-fs" min="13" max="24"><b id="u-fsv"></b></div></div>
             <div class="f w2"><label>Độ cao dòng trong bảng</label><div class="seg" id="u-dens"><button data-v="4">Gọn</button><button data-v="9">Vừa</button><button data-v="15">Rộng</button></div></div>
-            <div class="f w2"><label for="u-wfmt">Cách ghi trọng lượng trong bảng</label><select id="u-wfmt"><option value="cpl">1c 3p 1li</option><option value="full">1 chỉ 3 phân 1 ly</option><option value="chi">1,31 chỉ</option></select></div>
             <div class="f w2"><label for="u-tab">Khi mở app thì hiện</label><select id="u-tab"><option value="all">Tất cả</option><option value="no">Chưa in</option><option value="yes">Đã in</option></select></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="u-reset">Đặt lại độ rộng cột</button></div>
           </div>
           <div class="card"><h4>Sao lưu dữ liệu</h4>
-            <p style="margin:0 0 12px;font-size:14px;color:var(--mute)">App tự sao lưu mỗi ngày và khi đóng app, giữ 30 bản gần nhất trong <b id="bkdir"></b>.</p>
+            <p style="margin:0 0 12px;font-size:14px;color:var(--mute)">Mỗi món đã được lưu ngay khi bấm Enter. Sao lưu là <b>chép thêm một bản cả file dữ liệu</b> để lấy lại khi máy hỏng ổ cứng, nhiễm virus, lỡ xoá nhầm hoặc chuyển sang máy mới. App tự chép mỗi ngày và khi đóng app, giữ 30 bản gần nhất trong <b id="bkdir"></b>. Nên chọn thêm thư mục thứ 2 trên USB hoặc OneDrive để phòng cả máy bị hỏng.</p>
             <div class="fgrid">
-              <div class="f w2"><label for="u-bk2">Thư mục sao lưu thứ 2 (USB, OneDrive…)</label><input id="u-bk2" placeholder="vd: E:\SaoLuuGoldTag"><small>Để trống nếu không cần.</small></div>
+              <div class="f full"><label>Thư mục sao lưu thứ 2 (USB, OneDrive…) – không bắt buộc</label>
+                <div class="bkpick"><span class="bkpath none" id="u-bk2">Chưa chọn – chỉ sao lưu trong máy</span><button class="btn" id="u-bkpick" type="button">Chọn thư mục…</button><button class="btn" id="u-bkclear" type="button">Bỏ chọn</button></div></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="u-bknow">Sao lưu ngay</button></div>
           </div>
@@ -314,14 +450,28 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
     </div>
   </div>
 
-  <footer class="status">
-    <span id="sprn"><span class="dot"></span>Máy in: …</span>
-    <span id="stpl"></span>
-    <span id="sdb">Dữ liệu: tiemvang.db</span>
-    <span style="margin-left:auto">GoldTag v0.1</span>
-  </footer>
 </div>
-<datalist id="dl-loai"></datalist><datalist id="dl-ten"></datalist>
+
+<dialog id="zdlg" class="zdlg" aria-label="Tem xem to"><div id="zstage"></div></dialog>
+<dialog id="tdlg" class="tdlg" aria-labelledby="td-title">
+  <div class="dh"><b id="td-title">Sửa mẫu</b><input id="t-name" placeholder="Tên mẫu, vd: Tem NSX" autocomplete="off" aria-label="Tên mẫu"><button class="dx" id="td-x" type="button" aria-label="Đóng">✕</button></div>
+  <div class="db">
+    <div id="td-pick"><p class="cnote">Chọn một kiểu để bắt đầu, rồi sửa tiếp theo ý tiệm.</p><div class="lays" id="presets"></div></div>
+    <div id="td-edit" hidden>
+      <div class="dpv"><div class="stage" id="td-stage"></div><span id="td-warn"></span></div>
+      <h4>Các dòng trên tem</h4>
+      <p class="cnote">Mỗi dòng ghép từ các ô. Bấm vào một ô để đổi chữ đứng trước, thông tin hoặc cách ghi; bấm <b>+</b> để ghép thêm vào cùng dòng.</p>
+      <div class="seg" id="t-sides"><button data-v="2" type="button">In 2 mặt</button><button data-v="1" type="button">Chỉ in 1 mặt</button></div>
+      <div class="sides" id="sides"></div>
+      <h4>Thành phần của mẫu</h4>
+      <p class="cnote">Tên ở đây là tiêu đề cột trong bảng nhập (khi mẫu là mặc định). Trọng lượng chọn được cách ghi trong bảng; thông tin tự thêm chọn được loại: <b>Chữ</b> thì gõ gì in nấy. Tem cần thêm thông tin (vd NSX, địa chỉ NSX, size) thì thêm ở đây rồi bấm <b>+</b> ở một dòng để đưa lên tem.</p>
+      <div class="comps" id="comps"></div>
+      <div class="addc"><input id="c-new" placeholder="Thông tin mới, vd: NSX" autocomplete="off"><button class="btn" id="c-add" type="button">Thêm</button></div>
+    </div>
+  </div>
+  <div class="df"><label class="chk"><input type="checkbox" id="td-def"> Dùng làm mẫu mặc định</label><span class="tdmsg" id="td-msg" role="status"></span><button class="btn" id="td-cancel" type="button">Huỷ</button><button class="btn pri" id="td-save" type="button">Lưu mẫu</button></div>
+</dialog>
+<div id="dls"></div>
 <div class="toast" id="toast"></div>
 
 <script src="app.js"></script>

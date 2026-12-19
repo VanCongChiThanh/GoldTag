@@ -19,45 +19,118 @@ pub struct Roll {
     /// Bề rộng cánh trái / cánh phải (phần in được).
     pub wl: f32,
     pub wr: f32,
+    /// Từ mép trái tem tới mép trái cánh phải.
+    pub x2: f32,
     /// Khe hở giữa 2 con tem trên cuộn.
     pub gap: f32,
+    /// Dời sang trái ở phía máy in (mm, ≤ 0): báo khổ ^W rộng hơn để gốc in lùi sang trái
+    /// (máy Godex căn giữa tem theo ^W). Lấy từ "Dời ngang" khi số âm.
+    pub sx: f32,
+    /// Độ dời có sẵn của loại cuộn (mm), đo trên máy thật. "Dời ngang/dọc" cộng thêm vào.
+    pub dx: f32,
+    pub dy: f32,
 }
 
 pub const ROLLS: &[Roll] = &[
     Roll {
         id: "r1",
-        name: "Đuôi chuột 72 × 12",
+        name: "Tem 72 × 12",
         sub: "Nhẫn, bông tai",
         l: 72.0,
         h: 12.0,
-        wl: 30.0,
-        wr: 30.0,
+        wl: 20.0,
+        wr: 20.0,
+        x2: 20.0,
         gap: 3.0,
+        sx: 0.0,
+        dx: -5.0,
+        dy: -1.0,
     },
     Roll {
         id: "r2",
-        name: "Tem nhẫn nhỏ 60 × 10",
+        name: "Tem 60 × 10",
         sub: "Nhẫn nhỏ, mặt dây",
         l: 60.0,
         h: 10.0,
-        wl: 25.0,
-        wr: 25.0,
+        wl: 17.0,
+        wr: 17.0,
+        x2: 17.0,
         gap: 2.0,
+        sx: 0.0,
+        dx: 0.0,
+        dy: 0.0,
     },
     Roll {
         id: "r3",
-        name: "Tem lớn 90 × 15",
+        name: "Tem 90 × 15",
         sub: "Dây chuyền, vòng, lắc",
         l: 90.0,
         h: 15.0,
-        wl: 38.0,
-        wr: 38.0,
+        wl: 25.0,
+        wr: 25.0,
+        x2: 25.0,
         gap: 3.0,
+        sx: 0.0,
+        dx: 0.0,
+        dy: 0.0,
     },
 ];
 
 pub fn roll(id: &str) -> &'static Roll {
     ROLLS.iter().find(|r| r.id == id).unwrap_or(&ROLLS[0])
+}
+
+/// Cuộn tem của tiệm, tự đo bằng thước (mm). Dùng khi `tag.roll == "custom"`.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct CustomRoll {
+    /// Chiều cao tem.
+    pub h: f32,
+    /// Chiều dài cả con tem, tính cả đuôi (máy in cần để căn giữa đúng).
+    pub l: f32,
+    /// Chiều dài phần đầu tem (chỗ in chữ). Gập đôi: nửa trái + nửa phải.
+    pub head: f32,
+    /// Khe hở giữa 2 con tem trên cuộn.
+    pub gap: f32,
+}
+
+impl Default for CustomRoll {
+    fn default() -> Self {
+        CustomRoll { h: 10.0, l: 72.0, head: 40.0, gap: 2.0 }
+    }
+}
+
+/// Kích thước cuộn đang dùng (cuộn cài sẵn, hoặc cuộn tự đo của tiệm).
+/// Cuộn tự đo: phần đầu tem chia đôi thành cánh trái / cánh phải, đuôi không in.
+pub fn roll_for(t: &Tag) -> Roll {
+    if t.roll != "custom" {
+        let r = roll(&t.roll);
+        return Roll { sx: (r.dx + t.ox).clamp(-30.0, 0.0), ..r.clone() };
+    }
+    let sx = t.ox.clamp(-30.0, 0.0);
+    let c = &t.cust;
+    let l = c.l.clamp(10.0, 200.0);
+    let half = c.head.clamp(8.0, l) / 2.0;
+    Roll {
+        id: "custom",
+        name: "Tem của tiệm (tự đo)",
+        sub: "",
+        l,
+        h: c.h.clamp(4.0, 40.0),
+        wl: half,
+        wr: half,
+        x2: half,
+        gap: c.gap.clamp(0.0, 15.0),
+        sx,
+        dx: 0.0,
+        dy: 0.0,
+    }
+}
+
+/// Tổng độ dời (mm) = độ dời có sẵn của cuộn + "Dời ngang/dọc" người dùng chỉnh thêm.
+pub fn total_offset(t: &Tag) -> (f32, f32) {
+    let r = roll_for(t);
+    (r.dx + t.ox, r.dy + t.oy)
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -88,6 +161,63 @@ impl Shop {
     }
 }
 
+/// Một phần trong dòng chữ của tem: chữ đứng trước + giá trị một thành phần.
+#[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq)]
+#[serde(default)]
+pub struct Seg {
+    /// Khoá thành phần: ma, ten, loai, tong, da, vang, cong, ncc, sl, shop, sub,
+    /// khoá cột tự thêm (trong `extra`), hoặc rỗng = chỉ có chữ.
+    pub k: String,
+    /// Chữ đứng trước giá trị, vd "TTL: ".
+    pub pre: String,
+    /// Cách ghi: trọng lượng cpl|full|chi|raw|gon; tiền vnd|k (tiền công: khác "k" = đầy đủ).
+    pub f: String,
+}
+
+/// Một dòng trên một mặt tem: dòng chữ (ghép nhiều phần) hoặc mã vạch / QR.
+#[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq)]
+#[serde(default)]
+pub struct Line {
+    pub segs: Vec<Seg>,
+    pub bold: bool,
+    /// Chữ to hơn các dòng khác một chút.
+    pub big: bool,
+    /// "" = dòng chữ, "bar" = mã vạch, "qr" = mã QR.
+    pub code: String,
+    /// Thành phần dùng làm nội dung mã (mặc định: mã hàng).
+    pub src: String,
+}
+
+impl Line {
+    pub fn text(segs: Vec<Seg>, bold: bool, big: bool) -> Line {
+        Line { segs, bold, big, ..Default::default() }
+    }
+    pub fn code(kind: &str, src: &str) -> Line {
+        Line { code: kind.into(), src: src.into(), ..Default::default() }
+    }
+    pub fn is_code(&self) -> bool {
+        self.code == "bar" || self.code == "qr"
+    }
+}
+
+/// Một mẫu tem đã lưu (tiệm có thể có nhiều mẫu, chọn một mẫu đang dùng).
+#[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq)]
+#[serde(default)]
+pub struct TplDef {
+    pub id: String,
+    pub name: String,
+    pub left: Vec<Line>,
+    pub right: Vec<Line>,
+    /// Tên thành phần riêng của mẫu (vd tong → "TTL"); không có thì dùng tên chung của cột.
+    pub labels: BTreeMap<String, String>,
+    /// Cách ghi trọng lượng trong bảng nhập theo từng thành phần (chỉ giao diện dùng).
+    pub fmts: BTreeMap<String, String>,
+}
+
+pub fn seg(pre: &str, k: &str, f: &str) -> Seg {
+    Seg { k: k.into(), pre: pre.into(), f: f.into() }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Tag {
@@ -102,16 +232,69 @@ pub struct Tag {
     pub rot: bool,
     /// Hệ số cỡ chữ: 0.85 / 1 / 1.15
     pub size: f32,
+    /// Lề chữ mỗi mặt phía chỗ gập (mm) → khoảng cách giữa chữ 2 mặt = 2 lần số này.
+    pub fold: f32,
+
     /// Cách ghi trọng lượng trên tem: cpl | full | chi
     pub wfmt: String,
     /// Dời chữ (mm), dương = sang phải / xuống.
     pub ox: f32,
     pub oy: f32,
+    /// true = dùng mẫu tự soạn (`left`/`right`). false = mẫu cũ (show/layout/bar).
+    /// Cài đặt cũ không có các trường này → đọc ra false/rỗng (giữ nguyên mẫu cũ).
+    #[serde(default)]
+    pub builder: bool,
+    /// Các dòng mặt trái / mặt phải.
+    #[serde(default)]
+    pub left: Vec<Line>,
+    #[serde(default)]
+    pub right: Vec<Line>,
+    /// Các mẫu đã lưu và mẫu đang dùng (giữ nguyên cho tới khi người dùng đổi).
+    #[serde(default)]
+    pub tpls: Vec<TplDef>,
+    /// Kích thước cuộn tự đo (khi roll = "custom").
+    #[serde(default)]
+    pub cust: CustomRoll,
+    #[serde(default)]
+    pub active: String,
+}
+
+impl Tag {
+    /// Các dòng thực sự in ra (mẫu cũ được đổi sang dạng dòng).
+    pub fn lines(&self) -> (Vec<Line>, Vec<Line>) {
+        if self.builder {
+            if let Some(t) = self.tpls.iter().find(|t| t.id == self.active) {
+                return (t.left.clone(), t.right.clone());
+            }
+            return (self.left.clone(), self.right.clone());
+        }
+        let f = self.wfmt.as_str();
+        let conv = |v: Vec<String>| -> Vec<Line> {
+            v.iter()
+                .map(|k| match k.as_str() {
+                    "bar" | "qr" => Line::code(k, "ma"),
+                    "shop" => Line::text(vec![seg("", "shop", "")], true, false),
+                    "sub" => Line::text(vec![seg("", "sub", "")], false, false),
+                    "ten" => Line::text(vec![seg("", "ten", "")], false, false),
+                    "loai" => Line::text(vec![seg("", "loai", "")], true, true),
+                    "tlv" => Line::text(vec![seg("TLV: ", "vang", f)], true, false),
+                    "tl" => Line::text(vec![seg("TL: ", "tong", f)], false, false),
+                    "da" => Line::text(vec![seg("Đá: ", "da", f)], false, false),
+                    "cong" => Line::text(vec![seg("Công: ", "cong", "full")], false, false),
+                    "ncc" => Line::text(vec![seg("NCC: ", "ncc", "")], false, false),
+                    "ma" => Line::text(vec![seg("", "ma", "")], true, false),
+                    other => Line::text(vec![seg("", other, "")], false, false),
+                })
+                .collect()
+        };
+        let (l, r) = crate::layout::sides_of(self, &self.layout);
+        (conv(l), conv(r))
+    }
 }
 
 impl Default for Tag {
     fn default() -> Self {
-        Tag {
+        let mut t = Tag {
             roll: "r1".into(),
             bar: "bar".into(),
             show: ["shop", "ten", "loai", "tlv", "tl", "ma"]
@@ -120,10 +303,22 @@ impl Default for Tag {
             layout: "LR".into(),
             rot: false,
             size: 1.0,
+            fold: 2.2,
             wfmt: "cpl".into(),
             ox: 0.0,
             oy: 0.0,
-        }
+            builder: false,
+            left: vec![],
+            right: vec![],
+            tpls: vec![],
+            active: String::new(),
+            cust: CustomRoll::default(),
+        };
+        let (l, r) = t.lines();
+        t.left = l;
+        t.right = r;
+        t.builder = true;
+        t
     }
 }
 
@@ -321,6 +516,42 @@ mod tests {
         assert_eq!(t.layout, "RL");
         assert_eq!(t.bar, "bar");
         assert!(!t.rot);
+    }
+
+    #[test]
+    fn old_tag_converts_to_lines() {
+        let t: Tag = serde_json::from_str(r#"{"layout":"LR","show":["shop","tlv"],"bar":"qr"}"#).unwrap();
+        assert!(!t.builder);
+        let (l, r) = t.lines();
+        assert_eq!(l.len(), 2);
+        assert_eq!(l[1].segs[0], seg("TLV: ", "vang", "cpl"));
+        assert_eq!(r, vec![Line::code("qr", "ma")]);
+        let d = Tag::default();
+        assert!(d.builder);
+        assert_eq!(d.right[0], Line::code("bar", "ma"));
+        assert_eq!(d.left.len(), 5);
+    }
+
+    #[test]
+    fn custom_roll_size() {
+        let mut t = Tag::default();
+        assert_eq!(roll_for(&t).l, 72.0);
+        t.roll = "custom".into();
+        t.cust = CustomRoll { h: 10.0, l: 72.0, head: 40.0, gap: 2.0 };
+        let r = roll_for(&t);
+        // đầu tem 40 mm chia đôi: trái 0–20, phải 20–40; đuôi không in
+        assert_eq!((r.l, r.h, r.wl, r.wr, r.x2), (72.0, 10.0, 20.0, 20.0, 20.0));
+    }
+
+    #[test]
+    fn active_template_wins() {
+        let mut t = Tag::default();
+        let one = TplDef { id: "a".into(), name: "A".into(), left: vec![Line::code("qr", "ma")], ..Default::default() };
+        t.tpls = vec![one.clone()];
+        t.active = "a".into();
+        assert_eq!(t.lines(), (one.left.clone(), vec![]));
+        t.active = "khong-co".into();
+        assert_eq!(t.lines().0.len(), 5, "không thấy mẫu thì dùng left/right");
     }
 
     #[test]

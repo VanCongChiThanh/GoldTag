@@ -124,7 +124,7 @@ async fn print_items(st: State<'_, AppState>, ids: Vec<i64>) -> Res<Printed> {
         return Err("Không có món nào để in".into());
     }
     let p = resolve_printer(&s.prn)?;
-    let r = settings::roll(&s.tag.roll);
+    let r = &settings::roll_for(&s.tag);
     let mut job = Vec::new();
     let mut labels = 0;
     for it in &items {
@@ -153,8 +153,33 @@ async fn print_test(st: State<'_, AppState>) -> Res<String> {
     let p = resolve_printer(&s.prn)?;
     let it = sample_for(&c, &s);
     let plan = layout::plan(&it, &s);
-    let job = ezpl::label(&plan, &s.prn, settings::roll(&s.tag.roll), 1, false);
+    let job = ezpl::label(&plan, &s.prn, &settings::roll_for(&s.tag), 1, false);
     printer::send_raw(&p.name, "GoldTag - in thu", &job)?;
+    Ok(p.name)
+}
+
+/// In 1 tem căn chỉnh: khung viền 2 cánh, để so với tem thật.
+#[tauri::command]
+async fn print_frame(st: State<'_, AppState>) -> Res<String> {
+    let c = st.db.lock().unwrap();
+    let s = db::print_settings(&c).map_err(db_err)?;
+    let p = resolve_printer(&s.prn)?;
+    let plan = layout::frame_plan(&s);
+    let job = ezpl::label(&plan, &s.prn, &settings::roll_for(&s.tag), 1, false);
+    printer::send_raw(&p.name, "GoldTag - can chinh", &job)?;
+    Ok(p.name)
+}
+
+/// In thước đo (mm) để tự căn: không dời, khổ đúng như cuộn.
+#[tauri::command]
+async fn print_ruler(st: State<'_, AppState>) -> Res<String> {
+    let c = st.db.lock().unwrap();
+    let s = db::print_settings(&c).map_err(db_err)?;
+    let p = resolve_printer(&s.prn)?;
+    let plan = layout::ruler_plan(&s);
+    let r = settings::Roll { sx: 0.0, ..settings::roll_for(&s.tag) };
+    let job = ezpl::label(&plan, &s.prn, &r, 1, false);
+    printer::send_raw(&p.name, "GoldTag - thuoc do", &job)?;
     Ok(p.name)
 }
 
@@ -165,7 +190,7 @@ fn ezpl_preview(st: State<AppState>) -> Res<String> {
     let s = db::print_settings(&c).map_err(db_err)?;
     let it = sample_for(&c, &s);
     let plan = layout::plan(&it, &s);
-    let bytes = ezpl::label(&plan, &s.prn, settings::roll(&s.tag.roll), it.sl.clamp(1, 99) as u32, true);
+    let bytes = ezpl::label(&plan, &s.prn, &settings::roll_for(&s.tag), it.sl.clamp(1, 99) as u32, true);
     Ok(String::from_utf8_lossy(&bytes).replace("\r\n", "\n"))
 }
 
@@ -186,6 +211,17 @@ async fn printer_sensor(st: State<'_, AppState>) -> Res<Value> {
     Ok(v)
 }
 
+/// Mở hộp chọn thư mục của Windows (cho thư mục sao lưu thứ 2). None = người dùng bấm Huỷ.
+#[tauri::command]
+async fn pick_folder(app: tauri::AppHandle, current: Option<String>) -> Res<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut d = app.dialog().file().set_title("Chọn thư mục sao lưu thứ 2 (USB, OneDrive…)");
+    if let Some(c) = current.filter(|c| std::path::Path::new(c).is_dir()) {
+        d = d.set_directory(c);
+    }
+    Ok(d.blocking_pick_folder().and_then(|p| p.into_path().ok()).map(|p| p.display().to_string()))
+}
+
 #[tauri::command]
 async fn backup_now(st: State<'_, AppState>) -> Res<String> {
     let c = st.db.lock().unwrap();
@@ -201,6 +237,7 @@ pub fn run() {
     let _ = backup::daily(&conn, &dir, second_backup_dir(&conn).as_deref());
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState { db: Mutex::new(conn), data_dir: dir })
         .invoke_handler(tauri::generate_handler![
             init,
@@ -212,10 +249,13 @@ pub fn run() {
             weight_parse,
             print_items,
             print_test,
+            print_frame,
+            print_ruler,
             ezpl_preview,
             printers_list,
             printer_sensor,
             backup_now,
+            pick_folder,
         ])
         .build(tauri::generate_context!())
         .expect("Lỗi khi khởi động GoldTag")

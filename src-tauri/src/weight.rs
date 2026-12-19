@@ -14,6 +14,10 @@ pub enum WFmt {
     Full,
     /// `1,235 chỉ`
     Chi,
+    /// Số thô theo phần nghìn chỉ: `522`, `1108`
+    Raw,
+    /// Kiểu ghi gọn trên tem tiệm: `3p87` (dưới 1 chỉ), `1c136`, `5 chỉ`
+    Gon,
 }
 
 impl WFmt {
@@ -21,6 +25,8 @@ impl WFmt {
         match s {
             "full" => WFmt::Full,
             "chi" => WFmt::Chi,
+            "raw" => WFmt::Raw,
+            "gon" => WFmt::Gon,
             _ => WFmt::Cpl,
         }
     }
@@ -149,6 +155,17 @@ pub fn format(m: i64, f: WFmt) -> String {
     let p = (m % 1000) / 100;
     let l = m % 100;
     match f {
+        WFmt::Raw => m.to_string(),
+        WFmt::Gon => {
+            let r = m % 1000;
+            if c > 0 && r == 0 {
+                format!("{c} chỉ")
+            } else if c > 0 {
+                format!("{c}c{r:03}")
+            } else {
+                format!("{p}p{:02}", m % 100)
+            }
+        }
         WFmt::Chi => {
             let mut s = format!("{}.{:03}", c, m % 1000);
             while s.ends_with('0') {
@@ -268,5 +285,18 @@ mod tests {
                 assert_eq!(parse(&format(m, f)), Ok(m), "m={m} f={f:?}");
             }
         }
+    }
+
+    #[test]
+    fn shop_formats() {
+        assert_eq!(format(522, WFmt::Raw), "522");
+        assert_eq!(format(0, WFmt::Raw), "0");
+        assert_eq!(format(387, WFmt::Gon), "3p87");
+        assert_eq!(format(598, WFmt::Gon), "5p98");
+        assert_eq!(format(85, WFmt::Gon), "0p85");
+        assert_eq!(format(1136, WFmt::Gon), "1c136");
+        assert_eq!(format(1048, WFmt::Gon), "1c048");
+        assert_eq!(format(5000, WFmt::Gon), "5 chỉ");
+        assert_eq!(WFmt::from_key("gon"), WFmt::Gon);
     }
 }

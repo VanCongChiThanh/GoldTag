@@ -1,0 +1,39 @@
+# Đẩy tag dạng v0.1.0 lên là GitHub tự chạy test, build bộ cài Windows và tạo bản Release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag phải khớp phiên bản trong tauri.conf.json
+        run: |
+          v=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME khác phiên bản v$v"; exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Tạo Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            src-tauri/target/release/bundle/nsis/*.exe \
+            src-tauri/target/release/bundle/msi/*.msi \
+            --title "GoldTag $GITHUB_REF_NAME" \
+            --notes "Tải file **-setup.exe** rồi bấm đúp để cài (Windows 10/11). Nếu Windows hiện \"Windows protected your PC\", bấm **More info** → **Run anyway**."

@@ -30,7 +30,8 @@ pub fn header(prn: &Prn, r: &Roll, copies: u32) -> String {
     let (width, length) = if doc_mode(prn) {
         (r.h, r.l)
     } else {
-        (r.l, r.h)
+        // dời trái: khổ rộng thêm 2×|sx| → máy căn giữa nên gốc in lùi trái |sx|
+        (r.l - 2.0 * r.sx, r.h)
     };
     let q = if prn.sensor == "mark" {
         // Vạch đen: thêm hậu tố B (kiểm tra lại với tài liệu EZPL của máy).
@@ -228,7 +229,7 @@ mod tests {
         let s = PrintSettings::default();
         let it = crate::layout::sample_item("000124");
         let p = crate::layout::plan(&it, &s);
-        let r = roll(&s.tag.roll);
+        let r = &crate::settings::roll_for(&s.tag);
         let bytes = label(&p, &s.prn, r, 1, false);
         let txt = String::from_utf8_lossy(&bytes);
         assert!(txt.starts_with("^Q12,3"));
@@ -244,7 +245,7 @@ mod tests {
     #[test]
     fn qr_label() {
         let mut s = PrintSettings::default();
-        s.tag.bar = "qr".into();
+        s.tag.right[0] = crate::settings::Line::code("qr", "ma");
         let it = crate::layout::sample_item("000124");
         let p = crate::layout::plan(&it, &s);
         let prev = String::from_utf8(label(&p, &s.prn, roll("r1"), 1, true)).unwrap();

@@ -172,7 +172,13 @@ pub fn text_width(font: &FontRef, em_px: f32, s: &str) -> f32 {
 
 /// Vẽ chuỗi, `baseline` là toạ độ y của đường chân chữ.
 pub fn draw_text(bm: &mut Bitmap, font: &FontRef, em_px: f32, x: f32, baseline: f32, s: &str) {
-    let scale = scale_for(font, em_px);
+    draw_text_sx(bm, font, em_px, 1.0, x, baseline, s)
+}
+
+/// Như `draw_text`, nhưng ép bề ngang chữ theo tỉ lệ `sx` (chữ dài mà vẫn giữ chiều cao).
+pub fn draw_text_sx(bm: &mut Bitmap, font: &FontRef, em_px: f32, sx: f32, x: f32, baseline: f32, s: &str) {
+    let mut scale = scale_for(font, em_px);
+    scale.x *= sx;
     let sf = font.as_scaled(scale);
     let mut caret = x;
     let mut prev: Option<GlyphId> = None;
