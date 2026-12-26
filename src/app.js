@@ -148,7 +148,7 @@ function typed(v, f, w) {
   if (f === 'vnd' || f === 'k') { const m = moneyIn(v); return f === 'k' ? money0(Math.round(m / 1000)) : money0(m) }
   return String(v);
 }
-const lineText = (segs, d) => segs.map(g => (g.pre || '') + valueOf(g.k, g.f, d)).join('').trim();
+const lineText = (segs, d) => segs.map(g => (g.pre || '') + valueOf(g.k, g.f, d) + (g.post || '')).join(''); /* không trim: dấu cách là cố ý */
 const codeData = (l, d) => valueOf(l.src || 'ma', 'raw', d).trim() || d.ma || '';
 /* Đo bề rộng chữ (px) bằng chính font hiển thị trên tem. */
 const mctx = document.createElement('canvas').getContext('2d');
@@ -185,7 +185,7 @@ function tagSVG(d, t, o = {}) {
 const BASE = { ma: 1, ten: 1, loai: 1, tong: 1, da: 1, vang: 1, cong: 1, ncc: 1, sl: 1, gio: 1 };
 const DEFCOLS = [
   { k: 'ma', l: 'Mã', w: 118, on: 1 }, { k: 'ten', l: 'Tên món', w: 210, on: 1, dl: 'dl-ten', ph: 'Gõ tên món…' }, { k: 'loai', l: 'Loại vàng', w: 96, on: 1, dl: 'dl-loai', ph: '610', keep: 1 },
-  { k: 'tong', l: 'TL tổng (chỉ)', w: 120, on: 1, wt: 1, ph: '1.235' }, { k: 'da', l: 'TL đá (chỉ)', w: 110, on: 1, wt: 1, ph: '0' }, { k: 'vang', l: 'TL vàng', w: 120, on: 1, calc: 1 },
+  { k: 'tong', l: 'TL tổng (chỉ)', w: 120, on: 1, wt: 1, ph: '1.235', req: 1 }, { k: 'da', l: 'TL đá (chỉ)', w: 110, on: 1, wt: 1, ph: '0' }, { k: 'vang', l: 'TL vàng', w: 120, on: 1, calc: 1 },
   { k: 'cong', l: 'Tiền công', w: 120, on: 1, money: 1, ph: '0', keep: 1 }, { k: 'ncc', l: 'Nhà cung cấp', w: 125, on: 1, keep: 1 }, { k: 'sl', l: 'Số tem', w: 84, on: 1, n: 1 },
   { k: 'gio', l: 'Giờ nhập', w: 90, on: 1, calc: 1, time: 1, pin: 1 }, { k: 'ghichu', l: 'Ghi chú', w: 180, on: 0 }];
 const DEFW = Object.fromEntries(DEFCOLS.map(c => [c.k, c.w])), EXTRA = { chk: 44, tt: 124 };
@@ -204,14 +204,14 @@ let cols = (() => {
   const out = [];
   for (const s of saved) {
     const d = DEFCOLS.find(c => c.k === s.k);
-    if (d) out.push({ ...d, w: s.w || d.w, on: s.on ? 1 : 0, l: s.lc && s.l ? s.l : d.l, lc: s.lc ? 1 : 0, keep: s.keep ?? d.keep ?? 0, pin: s.pin ?? d.pin ?? 0, def: s.def || '', ...(TYPED[d.k] && s.t ? { ...typeFlags(s.t), ...(NATIVE[d.k] && s.t !== NATIVE[d.k] ? { ph: '', calc: 0 } : {}) } : {}) });
-    else if (s.k && s.l) out.push({ k: s.k, l: s.l, w: s.w || 120, on: s.on ? 1 : 0, keep: s.keep ? 1 : 0, pin: s.pin ? 1 : 0, def: s.def || '', ...typeFlags(s.t) });
+    if (d) out.push({ ...d, w: s.w || d.w, on: s.on ? 1 : 0, l: s.lc && s.l ? s.l : d.l, lc: s.lc ? 1 : 0, keep: s.keep ?? d.keep ?? 0, req: s.req ?? d.req ?? 0, def: s.def || '', ...(TYPED[d.k] && s.t ? { ...typeFlags(s.t), ...(NATIVE[d.k] && s.t !== NATIVE[d.k] ? { ph: '', calc: 0 } : {}) } : {}) });
+    else if (s.k && s.l) out.push({ k: s.k, l: s.l, w: s.w || 120, on: s.on ? 1 : 0, keep: s.keep ? 1 : 0, req: s.req ? 1 : 0, def: s.def || '', ...typeFlags(s.t) });
   }
   for (const d of DEFCOLS) if (!out.some(c => c.k === d.k)) out.push({ ...d });
   for (const c of out) if (isTextCol(c)) c.dl = 'dl-' + c.k;
   return out;
 })();
-const saveCols = () => { S.cols = cols.map(c => ({ k: c.k, l: c.l, w: c.w, on: c.on, lc: c.lc || 0, keep: c.keep ? 1 : 0, pin: c.pin ? 1 : 0, ...(c.t ? { t: c.t } : {}), ...(c.def ? { def: c.def } : {}) })); persist('cols') };
+const saveCols = () => { S.cols = cols.map(c => ({ k: c.k, l: c.l, w: c.w, on: c.on, lc: c.lc || 0, keep: c.keep ? 1 : 0, req: c.req ? 1 : 0, ...(c.t ? { t: c.t } : {}), ...(c.def ? { def: c.def } : {}) })); persist('cols') };
 const colOf = k => cols.find(c => c.k === k);
 /* Tên thành phần: tên riêng của mẫu (nếu có), không thì tên chung của cột. Bảng nhập dùng tên của mẫu mặc định. */
 const labelOf = (k, tp = act()) => tp.labels?.[k] || colOf(k)?.l || '';
@@ -229,9 +229,9 @@ const byId = id => items.find(i => i.id === id);
 const isP = it => !!it.printed_at;
 const val = (it, k) => isExtra(k) || (k !== 'sl' && altT(k)) ? (it.extra?.[k] ?? '') : it[k];
 /* Cột luôn có: mã, TL tổng (bắt buộc khi lưu), số tem. */
-/* Bảng nhập chỉ có các ô mẫu tem đang in, cộng ô nào tích "Luôn hiện". Không có ô nào bị ép phải hiện:
-   mã để trống thì tự sinh, số tem thiếu thì là 1, TL tổng chỉ bắt buộc khi mẫu có dùng. */
-const vis = () => { const u = usedKeys(); return cols.filter(c => c.pin || u.has(c.k)) }, isNum = c => c.wt || c.money || c.n || c.calc;
+/* Bảng nhập = đúng các thông tin mẫu tem mặc định có in. Mã để trống thì tự sinh, số tem thiếu thì là 1.
+   Ô tích "Bắt buộc" phải gõ mới lưu được. */
+const vis = () => { const u = usedKeys(); return cols.filter(c => u.has(c.k)) }, isNum = c => c.wt || c.money || c.n || c.calc;
 /* Số của một ô: cột có sẵn lấy thẳng; cột tự thêm (lưu dạng chữ gõ vào) thì đọc lại. null = không đọc được. */
 const numOf = (it, c) => { const v = val(it, c.k); return typeof v === 'number' ? v : c.wt ? parseW(v) : moneyIn(v) };
 const show = (it, c) => {
@@ -275,7 +275,6 @@ function buildHead(keep) {
   $('save').onclick = () => save(false);
   $('all').onchange = e => { rowsF().forEach(i => e.target.checked ? sel.add(i.id) : sel.delete(i.id)); render() };
   const u = usedKeys();
-  $('clist').innerHTML = cols.map((c, ix) => { const fixed = u.has(c.k); return `<label><input type="checkbox" data-i="${ix}" ${fixed || c.pin ? 'checked' : ''} ${fixed ? 'disabled' : ''}>${esc(labelOf(c.k))}${u.has(c.k) ? ' <small>· in trên tem</small>' : ''}</label>` }).join('');
   upd();
 }
 const kept = r => { const o = { sl: 1 }; for (const c of cols) if (c.keep && r[c.k] != null) o[c.k] = r[c.k]; return o };
@@ -295,8 +294,14 @@ function read(p = 'e') {
 /* con trỏ về ô đầu tiên gõ được của dòng nhập (ô Tên nếu có) */
 const focusEntry = () => ($('e-ten') || document.querySelector('#th .ein:not([readonly]):not(#e-ma)') || $('e-ma'))?.focus();
 const filled = p => vis().some(c => !c.calc && c.k !== 'ma' && c.k !== 'sl' && rawOf(c.k, p));
-const needT = p => !!$(p + '-tong');
+const needT = p => !!$(p + '-tong') && !!colOf('tong')?.req;
 function check(p) {
+  const ok = check0(p), miss = vis().filter(c => c.req && !c.calc && c.k !== 'ma' && c.k !== 'tong' && $(p + '-' + c.k) && !rawOf(c.k, p));
+  for (const c of vis()) $(p + '-' + c.k)?.classList.toggle('need', !!c.req && !c.calc && c.k !== 'ma' && !rawOf(c.k, p));
+  if (ok && miss.length) { $('hint').className = 'hint bad'; $('hint').textContent = 'Chưa nhập ' + miss.map(c => labelOf(c.k)).join(', '); return false }
+  return ok;
+}
+function check0(p) {
   if (!needT(p)) { /* mẫu không in TL tổng: chỉ cần đã gõ gì đó */
     const o = read(p), badD = o.da === null, ok = !badD && filled(p);
     $(p + '-da')?.classList.toggle('err', badD); $('hint').className = 'hint' + (badD ? ' bad' : '');
@@ -445,7 +450,7 @@ function cancelEdit() {
 }
 async function saveEdit(andPrint) {
   if (busy || !editing) return;
-  if (!check('r')) { toast(!needT('r') ? 'Chưa có thông tin gì để lưu' : read('r').tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); $('r-tong')?.focus(); return }
+  if (!check('r')) { toast($('hint').textContent.startsWith('Chưa nhập') ? $('hint').textContent : !needT('r') ? 'Chưa có thông tin gì để lưu' : read('r').tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); $('r-tong')?.focus(); return }
   const o = read('r'), it0 = byId(editing), extra = { ...(it0?.extra || {}) }, has = k => !!$('r-' + k);
   for (const c of cols) if (inExtra(c) && has(c.k)) extra[c.k] = rawOf(c.k, 'r');
   /* ô nào đang ẩn (mẫu tem không in) thì giữ nguyên giá trị cũ của món */
@@ -477,20 +482,10 @@ $('pgprev').onclick = () => { page--; toTop(); render() };
 $('pgnext').onclick = () => { page++; toTop(); render() };
 $('pgsize').onchange = e => { S.ui.pageSize = +e.target.value; persist('ui'); page = 1; toTop(); render() };
 
-/* tuỳ chỉnh cột */
-$('clist').onchange = e => { const i = e.target.dataset.i; if (i == null) return; const keep = raw(); cols[i].pin = e.target.checked ? 1 : 0; buildHead(keep); render(); saveCols() };
-$('addcol').onclick = () => {
-  const n = $('newcol').value.trim(); if (!n) return;
-  if (cols.some(c => c.l.toLowerCase() === n.toLowerCase())) { toast('Đã có cột “' + n + '”'); return }
-  const keep = raw(); addComp(n); lists(); $('newcol').value = '';
-  buildHead(keep); render(); saveCols(); toast('Đã thêm cột “' + n + '”');
-};
-$('newcol').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('addcol').click() } };
-
 /* lưu dòng nhập */
 async function save(andPrint) {
   if (busy) return;
-  if (!upd()) { toast(!needT('e') ? 'Gõ thông tin món vào dòng vàng trước' : read().tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); ($('e-tong') || document.querySelector('#th .ein:not([readonly])'))?.focus(); return }
+  if (!upd()) { toast($('hint').textContent.startsWith('Chưa nhập') ? $('hint').textContent : !needT('e') ? 'Gõ thông tin món vào dòng vàng trước' : read().tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); ($('e-tong') || document.querySelector('#th .ein:not([readonly])'))?.focus(); return }
   const o = read(), extra = {};
   for (const c of cols) if (inExtra(c) && $('e-' + c.k)) extra[c.k] = rawOf(c.k);
   const input = { id: null, ma: o.ma, ten: o.ten, loai: o.loai, tong: altT('tong') ? '' : rawOf('tong'), da: altT('da') ? '' : rawOf('da'), cong: o.cong, ncc: o.ncc, sl: o.sl, extra };
@@ -590,7 +585,8 @@ const compOpts = (cur, withShop) => (withShop ? `<option value=""${cur ? '' : ' 
 function chipLabel(g) {
   const fl = fmtList(g.k), fs = fl && (fl.find(x => x[0] === g.f) || fl[0])[2];
   const pre = g.pre ? `<span class="pre">${esc(g.pre)}</span>` : '', kv = g.k ? `<span class="kv">${esc(compName(g.k))}${fs ? ' <i>' + fs + '</i>' : ''}</span>` : '';
-  return pre + kv || '<span class="pre">(trống – bấm để chọn)</span>';
+  const post = g.post ? `<span class="pre">${esc(g.post)}</span>` : '';
+  return pre + kv + post || '<span class="pre">(trống – bấm để chọn)</span>';
 }
 /* draft = bản nháp của mẫu đang sửa trong popup; chỉ ghi vào cài đặt khi bấm "Lưu mẫu". */
 let draft = null, dirty = false, selc = null, stashR = null;
@@ -601,6 +597,7 @@ function segEditor(sd, i, j, g) {
   return `<div class="segedit" data-side="${sd}" data-i="${i}">
     <label>Chữ đứng trước<input data-a="pre" value="${esc(g.pre)}" placeholder="vd: TTL: " autocomplete="off" spellcheck="false"></label>
     <label>Thông tin<select data-a="k">${compOpts(g.k, true)}</select></label>
+    <label>Chữ đứng sau<input data-a="post" value="${esc(g.post || '')}" placeholder="vd:  chỉ" autocomplete="off" spellcheck="false"></label>
     ${fl ? `<label>Cách ghi<select data-a="f">${fl.map(([v, l]) => `<option value="${v}"${v === (g.f || fl[0][0]) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
     <div class="segbtns"><button class="btn sm" data-a="segl" type="button"${j ? '' : ' disabled'}>← Đổi chỗ</button><button class="btn sm" data-a="segr" type="button"${j < n - 1 ? '' : ' disabled'}>Đổi chỗ →</button><button class="btn sm" data-a="segdel" type="button">Xoá ô này</button><button class="btn sm pri" data-a="segdone" type="button">Xong</button></div>
     <small>Cần khoảng trắng giữa 2 thông tin thì gõ dấu cách vào “Chữ đứng trước”. Muốn một dòng chữ cố định (vd “xx vnam”) thì chọn “(Chỉ có chữ)”.</small>
@@ -660,8 +657,8 @@ $('sides').onclick = e => {
   linesChanged(true);
 };
 $('sides').oninput = e => {
-  const el = e.target; if (el.dataset.a !== 'pre' || !selc) return;
-  const g = sideArr(selc.side)[selc.i]?.segs[selc.j]; if (!g) return; g.pre = el.value;
+  const el = e.target, a = el.dataset.a; if ((a !== 'pre' && a !== 'post') || !selc) return;
+  const g = sideArr(selc.side)[selc.i]?.segs[selc.j]; if (!g) return; g[a] = el.value;
   const chip = $('sides').querySelector(`.ln[data-side="${selc.side}"][data-i="${selc.i}"] .chip[data-j="${selc.j}"]`); if (chip) chip.innerHTML = chipLabel(g);
   linesChanged(false);
 };
@@ -783,7 +780,7 @@ function drawComps() {
     ${isW(c.k) ? `<select class="mini" data-a="gf" title="Cách ghi trong bảng nhập">${WFMTS.map(([v, l]) => `<option value="${v}"${gfmt(c.k, tp) === v ? ' selected' : ''}>Bảng: ${l}</option>`).join('')}</select>` : '<span></span>'}
     ${c.calc || LOCK[c.k] ? '<span></span>' : `<input data-a="def" value="${esc(c.def || '')}" placeholder="Mặc định" title="Khi nhập món mới, ô này tự điền sẵn giá trị này (sửa được)" autocomplete="off">`}
     <span class="cuse${u.has(c.k) ? ' on' : ''}">${u.has(c.k) ? 'Có in trên mẫu' : 'Không in'}</span>
-    <label class="chk" title="Tích để cột này luôn hiện trong bảng nhập, kể cả khi mẫu mặc định không in"><input type="checkbox" data-a="pin"${c.pin ? ' checked' : ''}> Luôn hiện</label>
+    ${c.calc || c.k === 'ma' || !u.has(c.k) ? '<span></span>' : `<label class="chk" title="Tích thì phải gõ ô này mới lưu được món"><input type="checkbox" data-a="req"${c.req ? ' checked' : ''}> Bắt buộc</label>`}
     ${c.calc || c.k === 'ma' ? '<span></span>' : `<label class="chk"><input type="checkbox" data-a="keep"${c.keep ? ' checked' : ''}> Giữ cho món sau</label>`}
     ${isExtra(c.k) ? '<button class="btn sm" data-a="del" type="button">Xoá</button>' : '<span></span>'}</div>`).join('');
 }
@@ -794,7 +791,7 @@ $('comps').oninput = e => {
 $('comps').onchange = e => {
   const el = e.target, c = colOf(el.closest('.comp')?.dataset.k); if (!c) return;
   if (el.dataset.a === 'l' && !el.value.trim()) { delete edT().labels?.[c.k]; el.value = labelOf(c.k, edT()); drawSides() }
-  if (el.dataset.a === 'pin') { c.pin = el.checked ? 1 : 0; saveCols() }
+  if (el.dataset.a === 'req') { c.req = el.checked ? 1 : 0; saveCols() }
   if (el.dataset.a === 'gf') { (edT().fmts ??= {})[c.k] = el.value; dirty = true }
   if (el.dataset.a === 'ty') {
     Object.assign(c, typeFlags(el.value)); if (NATIVE[c.k]) { const nat = c.t === NATIVE[c.k]; c.ph = nat ? (DEFCOLS.find(d => d.k === c.k)?.ph ?? '') : ''; if (c.k === 'vang') c.calc = nat ? 1 : 0 } c.dl = isTextCol(c) ? 'dl-' + c.k : undefined; saveCols();

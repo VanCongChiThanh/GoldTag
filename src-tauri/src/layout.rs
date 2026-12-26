@@ -164,10 +164,8 @@ fn typed(raw: String, f: &str, w: &dyn Fn(i64) -> String) -> String {
 /// Chữ của một dòng: ghép các phần (chữ đứng trước + giá trị).
 pub fn line_text(segs: &[Seg], it: &Item, s: &PrintSettings) -> String {
     segs.iter()
-        .map(|g| format!("{}{}", g.pre, value_of(&g.k, &g.f, it, s)))
-        .collect::<String>()
-        .trim()
-        .to_string()
+        .map(|g| format!("{}{}{}", g.pre, value_of(&g.k, &g.f, it, s), g.post))
+        .collect::<String>() // không trim: dấu cách người dùng gõ là cố ý
 }
 
 /// Nội dung mã vạch / QR của một dòng mã (mặc định là mã hàng).

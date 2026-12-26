@@ -168,8 +168,10 @@ pub struct Seg {
     /// Khoá thành phần: ma, ten, loai, tong, da, vang, cong, ncc, sl, shop, sub,
     /// khoá cột tự thêm (trong `extra`), hoặc rỗng = chỉ có chữ.
     pub k: String,
-    /// Chữ đứng trước giá trị, vd "TTL: ".
+    /// Chữ đứng trước giá trị, vd "TTL: ". Giữ nguyên dấu cách.
     pub pre: String,
+    /// Chữ đứng sau giá trị, vd " chỉ". Giữ nguyên dấu cách.
+    pub post: String,
     /// Cách ghi: trọng lượng cpl|full|chi|raw|gon; tiền vnd|k (tiền công: khác "k" = đầy đủ).
     pub f: String,
 }
@@ -215,7 +217,7 @@ pub struct TplDef {
 }
 
 pub fn seg(pre: &str, k: &str, f: &str) -> Seg {
-    Seg { k: k.into(), pre: pre.into(), f: f.into() }
+    Seg { k: k.into(), pre: pre.into(), f: f.into(), post: String::new() }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
