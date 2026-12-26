@@ -1155,7 +1155,7 @@ dependencies = [
 
 [[package]]
 name = "goldtag"
-version = "0.1.2"
+version = "0.1.4"
 dependencies = [
  "ab_glyph",
  "chrono",

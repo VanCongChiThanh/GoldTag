@@ -306,6 +306,11 @@ pre{background:var(--sunk);border-radius:8px;padding:12px;font-size:13px;overflo
       <div class="seg" id="seg"><button data-v="all">Tất cả<i id="c-all"></i></button><button data-v="no">Chưa in<i id="c-no"></i></button><button data-v="yes">Đã in<i id="c-yes"></i></button></div>
       <input class="search" id="q" placeholder="Lọc theo mã, tên, loại… (Ctrl F)">
       <span class="sp"></span>
+      <details class="cols" id="cols"><summary class="btn">Tuỳ chỉnh cột</summary>
+        <div class="pop"><p>Bảng luôn có các ô mẫu tem đang in. Tích thêm cột muốn xem trong bảng (vd Mã, Giờ nhập). Kéo mép tiêu đề để đổi độ rộng, bấm đúp mép để về mặc định.</p>
+          <div id="clist"></div>
+        </div>
+      </details>
     </div>
     <div class="mode" id="mode">Dòng vàng là dòng nhập món mới</div>
     <div class="scroll" id="scroll"><table class="grid" id="tbl"><colgroup id="cg"></colgroup><thead id="th"></thead><tbody id="tb"></tbody></table></div>

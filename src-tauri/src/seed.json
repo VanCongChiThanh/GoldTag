@@ -9,7 +9,7 @@
     {"big": false, "bold": true, "code": "", "segs": [{"f": "", "k": "ten", "pre": ""}], "src": ""},
     {"big": false, "bold": true, "code": "", "segs": [{"f": "raw", "k": "tong", "pre": "TTL: "}, {"f": "raw", "k": "da", "pre": " h"}], "src": ""},
     {"big": false, "bold": true, "code": "", "segs": [{"f": "gon", "k": "vang", "pre": "TLV: "}], "src": ""},
-    {"big": false, "bold": false, "code": "", "segs": [{"f": "", "k": "", "pre": "xx vnam"}], "src": ""}
+    {"big": false, "bold": false, "code": "", "segs": [{"f": "", "k": "xxx", "pre": "XX: "}], "src": ""}
   ],
   "cols": [
     {"k": "ma", "keep": 0, "l": "Mã", "on": 1, "pin": 0},
@@ -24,6 +24,7 @@
     {"k": "ghichu", "keep": 0, "l": "Ghi chú", "on": 0, "pin": 0},
     {"k": "gio", "keep": 0, "l": "Giờ nhập", "on": 0, "pin": 0},
     {"k": "xnsx", "keep": 1, "l": "NSX", "on": 1, "pin": 0, "t": "text"},
-    {"k": "xdc", "keep": 1, "l": "Địa chỉ NSX", "on": 1, "pin": 0, "t": "text"}
+    {"k": "xdc", "keep": 1, "l": "Địa chỉ NSX", "on": 1, "pin": 0, "t": "text"},
+    {"k": "xxx", "keep": 1, "l": "Xuất xứ", "on": 1, "pin": 0, "t": "text", "def": "VIETNAM"}
   ]
 }

@@ -63,9 +63,10 @@ syncTag();
 function usedKeys(tp = act()) {
   const u = new Set();
   for (const l of [...tp.left, ...tp.right]) { if (isCode(l)) u.add(l.src || 'ma'); for (const g of l.segs || []) if (g.k) u.add(g.k) }
-  if (u.has('vang')) { u.add('tong'); u.add('da') }
   return u;
 }
+/* Mẫu in TL vàng mà không in TL tổng: gõ thẳng TL vàng (lưu thành TL tổng = TL vàng + TL đá). */
+const vangDirect = () => { const u = usedKeys(); return u.has('vang') && !u.has('tong') && !altT('vang') };
 const isCode = l => l.code === 'bar' || l.code === 'qr';
 const tLine = (segs, bold = false, big = false) => ({ segs, bold, big, code: '', src: '' });
 const cLine = (code, src = 'ma') => ({ segs: [], bold: false, big: false, code, src });
@@ -185,7 +186,7 @@ function tagSVG(d, t, o = {}) {
 const BASE = { ma: 1, ten: 1, loai: 1, tong: 1, da: 1, vang: 1, cong: 1, ncc: 1, sl: 1, gio: 1 };
 const DEFCOLS = [
   { k: 'ma', l: 'Mã', w: 118, on: 1 }, { k: 'ten', l: 'Tên món', w: 210, on: 1, dl: 'dl-ten', ph: 'Gõ tên món…' }, { k: 'loai', l: 'Loại vàng', w: 96, on: 1, dl: 'dl-loai', ph: '610', keep: 1 },
-  { k: 'tong', l: 'TL tổng (chỉ)', w: 120, on: 1, wt: 1, ph: '1.235', req: 1 }, { k: 'da', l: 'TL đá (chỉ)', w: 110, on: 1, wt: 1, ph: '0' }, { k: 'vang', l: 'TL vàng', w: 120, on: 1, calc: 1 },
+  { k: 'tong', l: 'TL tổng (chỉ)', w: 120, on: 1, wt: 1, ph: '1.235' }, { k: 'da', l: 'TL đá (chỉ)', w: 110, on: 1, wt: 1, ph: '0' }, { k: 'vang', l: 'TL vàng', w: 120, on: 1, calc: 1 },
   { k: 'cong', l: 'Tiền công', w: 120, on: 1, money: 1, ph: '0', keep: 1 }, { k: 'ncc', l: 'Nhà cung cấp', w: 125, on: 1, keep: 1 }, { k: 'sl', l: 'Số tem', w: 84, on: 1, n: 1 },
   { k: 'gio', l: 'Giờ nhập', w: 90, on: 1, calc: 1, time: 1, pin: 1 }, { k: 'ghichu', l: 'Ghi chú', w: 180, on: 0 }];
 const DEFW = Object.fromEntries(DEFCOLS.map(c => [c.k, c.w])), EXTRA = { chk: 44, tt: 124 };
@@ -213,6 +214,16 @@ let cols = (() => {
 })();
 const saveCols = () => { S.cols = cols.map(c => ({ k: c.k, l: c.l, w: c.w, on: c.on, lc: c.lc || 0, keep: c.keep ? 1 : 0, req: c.req ? 1 : 0, ...(c.t ? { t: c.t } : {}), ...(c.def ? { def: c.def } : {}) })); persist('cols') };
 const colOf = k => cols.find(c => c.k === k);
+/* Mẫu cũ có dòng chữ cố định "xx vnam" → đổi thành thành phần Xuất xứ (mặc định VIETNAM, sửa được khi nhập). */
+{
+  let hit = false;
+  for (const t of S.tag.tpls) for (const l of [...t.left, ...t.right]) for (const g of l.segs || [])
+    if (!g.k && /^\s*xx\s*:?\s*v(iet)?nam\s*$/i.test(g.pre || '')) { g.k = 'xxx'; g.pre = 'XX: '; g.f = ''; hit = true }
+  if (hit) {
+    if (!colOf('xxx')) cols.push({ k: 'xxx', l: 'Xuất xứ', w: 120, on: 1, keep: 1, def: 'VIETNAM', ...typeFlags('text'), dl: 'dl-xxx' });
+    saveCols(); syncTag(); persist('tag');
+  }
+}
 /* Tên thành phần: tên riêng của mẫu (nếu có), không thì tên chung của cột. Bảng nhập dùng tên của mẫu mặc định. */
 const labelOf = (k, tp = act()) => tp.labels?.[k] || colOf(k)?.l || '';
 /* Cách ghi trọng lượng trong bảng nhập (chọn trong mẫu tem, theo từng thành phần). */
@@ -229,14 +240,14 @@ const byId = id => items.find(i => i.id === id);
 const isP = it => !!it.printed_at;
 const val = (it, k) => isExtra(k) || (k !== 'sl' && altT(k)) ? (it.extra?.[k] ?? '') : it[k];
 /* Cột luôn có: mã, TL tổng (bắt buộc khi lưu), số tem. */
-/* Bảng nhập = đúng các thông tin mẫu tem mặc định có in. Mã để trống thì tự sinh, số tem thiếu thì là 1.
+/* Bảng nhập = Số tem (luôn có) + đúng các thông tin mẫu tem mặc định có in + cột tích thêm ở "Tuỳ chỉnh cột". Mã để trống thì tự sinh.
    Ô tích "Bắt buộc" phải gõ mới lưu được. */
-const vis = () => { const u = usedKeys(); return cols.filter(c => u.has(c.k)) }, isNum = c => c.wt || c.money || c.n || c.calc;
+const vis = () => { const u = usedKeys(), vd = vangDirect(); return cols.filter(c => c.k === 'sl' || c.pin || u.has(c.k)).map(c => vd && c.k === 'vang' ? { ...c, calc: 0, wt: 1, ph: '1.235' } : c) }, isNum = c => c.wt || c.money || c.n || c.calc;
 /* Số của một ô: cột có sẵn lấy thẳng; cột tự thêm (lưu dạng chữ gõ vào) thì đọc lại. null = không đọc được. */
 const numOf = (it, c) => { const v = val(it, c.k); return typeof v === 'number' ? v : c.wt ? parseW(v) : moneyIn(v) };
 const show = (it, c) => {
   if (c.time) return timeOf(it);
-  if (c.calc) return altT('tong') || altT('da') ? '' : fmtW(Math.max(0, it.tong - it.da), gfmt('vang')) || '—';
+  if (c.calc || (c.k === 'vang' && !altT('vang'))) return altT('tong') || altT('da') ? '' : fmtW(Math.max(0, it.tong - it.da), gfmt('vang')) || '—';
   if (c.wt) { const m = numOf(it, c); return m == null ? val(it, c.k) ?? '' : fmtW(m, gfmt(c.k)) || '—' }
   if (c.money) return money(numOf(it, c)) || '—';
   return val(it, c.k) ?? '';
@@ -275,17 +286,18 @@ function buildHead(keep) {
   $('save').onclick = () => save(false);
   $('all').onchange = e => { rowsF().forEach(i => e.target.checked ? sel.add(i.id) : sel.delete(i.id)); render() };
   const u = usedKeys();
+  $('clist').innerHTML = cols.map((c, ix) => { const fixed = u.has(c.k) || c.k === 'sl'; return `<label><input type="checkbox" data-i="${ix}" ${fixed || c.pin ? 'checked' : ''} ${fixed ? 'disabled' : ''}>${esc(labelOf(c.k))}${u.has(c.k) ? ' <small>· in trên tem</small>' : c.k === 'sl' ? ' <small>· luôn có</small>' : ''}</label>` }).join('');
   upd();
 }
 const kept = r => { const o = { sl: 1 }; for (const c of cols) if (c.keep && r[c.k] != null) o[c.k] = r[c.k]; return o };
 /* Giá trị thô đang gõ trên dòng nhập (giữ lại khi vẽ lại bảng). */
-const raw = () => { const o = {}; for (const c of cols) { const el = $('e-' + c.k); if (el && !c.calc) o[c.k] = el.value } return o };
+const raw = () => { const o = {}; for (const c of vis()) { const el = $('e-' + c.k); if (el && !c.calc) o[c.k] = el.value } return o };
 const rawOf = (k, p = 'e') => ($(p + '-' + k)?.value ?? '').trim();
 function read(p = 'e') {
   const r = k => rawOf(k, p);
   return {
     ma: r('ma'), ten: r('ten'), loai: r('loai'), ncc: r('ncc'),
-    tong: altT('tong') ? 0 : parseW(r('tong')), da: altT('da') ? 0 : parseW(r('da')),
+    tong: vangDirect() ? (v => v == null ? null : v + (altT('da') ? 0 : parseW(r('da')) || 0))(parseW(r('vang'))) : altT('tong') ? 0 : parseW(r('tong')), da: altT('da') ? 0 : parseW(r('da')),
     cong: congTxt() ? 0 : moneyIn(r('cong')), sl: Math.max(1, parseInt(r('sl')) || 1),
   };
 }
@@ -303,13 +315,13 @@ function check(p) {
 }
 function check0(p) {
   if (!needT(p)) { /* mẫu không in TL tổng: chỉ cần đã gõ gì đó */
-    const o = read(p), badD = o.da === null, ok = !badD && filled(p);
+    const o = read(p), badD = o.da === null || (vangDirect() && o.tong === null), ok = !badD && filled(p);
     $(p + '-da')?.classList.toggle('err', badD); $('hint').className = 'hint' + (badD ? ' bad' : '');
-    $('hint').textContent = badD ? 'Không hiểu TL đá — gõ vd 0.085 hoặc 8l' : p === 'r' ? 'Đang sửa ' + (o.ma || '') : ok ? 'Đang nhập món mới' : 'Đang nhập món mới: gõ thông tin vào dòng vàng.';
+    $('hint').textContent = badD ? 'Không hiểu trọng lượng — gõ vd 1.235 hoặc 1c2p3,5' : p === 'r' ? 'Đang sửa ' + (o.ma || '') : ok ? 'Đang nhập món mới' : 'Đang nhập món mới: gõ thông tin vào dòng vàng.';
     return ok;
   }
   const o = read(p), tt = altT('tong'), t = o.tong, d = o.da, badT = t === null, badD = d === null, over = !tt && !badT && !badD && d > t;
-  if ($(p + '-vang') && !altT('vang')) $(p + '-vang').value = !tt && t && !badD && !over ? fmtW(Math.max(0, t - (d || 0)), gfmt('vang')) : '';
+  if ($(p + '-vang') && !altT('vang') && !vangDirect()) $(p + '-vang').value = !tt && t && !badD && !over ? fmtW(Math.max(0, t - (d || 0)), gfmt('vang')) : '';
   if (tt) { /* TL tổng gõ tự do: chỉ cần có chữ */
     const has = !!rawOf('tong', p); $('hint').className = 'hint' + (badD ? ' bad' : '');
     $('hint').textContent = badD ? 'Không hiểu TL đá — gõ vd 0.085 hoặc 8l' : has ? (p === 'r' ? 'Đang sửa ' + (o.ma || '') : 'Đang nhập món mới') : (p === 'r' ? 'Đang sửa: cần có TL tổng.' : 'Đang nhập món mới: gõ tên và TL tổng.');
@@ -419,11 +431,11 @@ const setHov = (id, ms) => { clearTimeout(hovT); hovT = setTimeout(() => { if (i
 $('tb').addEventListener('mouseover', e => { const v = e.target.closest('tr[data-id]')?.dataset.id; setHov(v ? +v : null, 120) });
 $('tb').addEventListener('mouseleave', () => setHov(null, 200));
 /* Sửa ngay trên hàng (bấm đúp hàng hoặc nút "Sửa món này"). Dòng vàng vẫn để nhập món mới. */
-const rawR = () => { const o = {}; for (const c of cols) { const el = $('r-' + c.k); if (el && !c.calc) o[c.k] = el.value } return o };
+const rawR = () => { const o = {}; for (const c of vis()) { const el = $('r-' + c.k); if (el && !c.calc) o[c.k] = el.value } return o };
 function editItem(id) {
   const it = byId(id); if (!it) return;
   editing = it.id; pv = id; hov = null; clearTimeout(hovT);
-  editVals = { ma: it.ma, ten: it.ten, loai: it.loai, ncc: it.ncc, sl: it.sl, tong: altT('tong') ? it.extra?.tong ?? '' : wIn(it.tong), da: altT('da') ? it.extra?.da ?? '' : wIn(it.da), vang: altT('vang') ? it.extra?.vang ?? '' : undefined, cong: congTxt() ? (it.extra?.cong ?? '') : money(it.cong) };
+  editVals = { ma: it.ma, ten: it.ten, loai: it.loai, ncc: it.ncc, sl: it.sl, tong: altT('tong') ? it.extra?.tong ?? '' : wIn(it.tong), da: altT('da') ? it.extra?.da ?? '' : wIn(it.da), vang: altT('vang') ? it.extra?.vang ?? '' : vangDirect() ? wIn(Math.max(0, it.tong - it.da)) : undefined, cong: congTxt() ? (it.extra?.cong ?? '') : money(it.cong) };
   for (const c of cols) if (isExtra(c.k)) editVals[c.k] = it.extra?.[c.k] ?? '';
   $('mode').innerHTML = 'Đang sửa <b>' + esc(it.ma) + '</b> ngay trên hàng · Enter lưu · Esc huỷ · dòng vàng vẫn nhập món mới được';
   render();
@@ -454,7 +466,7 @@ async function saveEdit(andPrint) {
   const o = read('r'), it0 = byId(editing), extra = { ...(it0?.extra || {}) }, has = k => !!$('r-' + k);
   for (const c of cols) if (inExtra(c) && has(c.k)) extra[c.k] = rawOf(c.k, 'r');
   /* ô nào đang ẩn (mẫu tem không in) thì giữ nguyên giá trị cũ của món */
-  const input = { id: editing, ma: has('ma') ? o.ma : it0.ma, ten: has('ten') ? o.ten : it0.ten, loai: has('loai') ? o.loai : it0.loai, tong: altT('tong') || !has('tong') ? wIn(it0.tong) : rawOf('tong', 'r'), da: !altT('da') && has('da') ? rawOf('da', 'r') : wIn(it0.da), cong: has('cong') && !altT('cong') ? o.cong : it0.cong, ncc: has('ncc') ? o.ncc : it0.ncc, sl: has('sl') ? o.sl : it0.sl, extra };
+  const input = { id: editing, ma: has('ma') ? o.ma : it0.ma, ten: has('ten') ? o.ten : it0.ten, loai: has('loai') ? o.loai : it0.loai, tong: vangDirect() ? wIn(o.tong) : altT('tong') || !has('tong') ? wIn(it0.tong) : rawOf('tong', 'r'), da: !altT('da') && has('da') ? rawOf('da', 'r') : wIn(it0.da), cong: has('cong') && !altT('cong') ? o.cong : it0.cong, ncc: has('ncc') ? o.ncc : it0.ncc, sl: has('sl') ? o.sl : it0.sl, extra };
   busy = true;
   let res;
   try { res = await call('item_save', { input }) } catch (e) { busy = false; toast(e); return }
@@ -482,13 +494,16 @@ $('pgprev').onclick = () => { page--; toTop(); render() };
 $('pgnext').onclick = () => { page++; toTop(); render() };
 $('pgsize').onchange = e => { S.ui.pageSize = +e.target.value; persist('ui'); page = 1; toTop(); render() };
 
+/* tuỳ chỉnh cột: chọn thêm cột hiện trong bảng */
+$('clist').onchange = e => { const i = e.target.dataset.i; if (i == null) return; const keep = raw(); cols[i].pin = e.target.checked ? 1 : 0; buildHead(keep); render(); saveCols() };
+
 /* lưu dòng nhập */
 async function save(andPrint) {
   if (busy) return;
   if (!upd()) { toast($('hint').textContent.startsWith('Chưa nhập') ? $('hint').textContent : !needT('e') ? 'Gõ thông tin món vào dòng vàng trước' : read().tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); ($('e-tong') || document.querySelector('#th .ein:not([readonly])'))?.focus(); return }
   const o = read(), extra = {};
   for (const c of cols) if (inExtra(c) && $('e-' + c.k)) extra[c.k] = rawOf(c.k);
-  const input = { id: null, ma: o.ma, ten: o.ten, loai: o.loai, tong: altT('tong') ? '' : rawOf('tong'), da: altT('da') ? '' : rawOf('da'), cong: o.cong, ncc: o.ncc, sl: o.sl, extra };
+  const input = { id: null, ma: o.ma, ten: o.ten, loai: o.loai, tong: vangDirect() ? wIn(o.tong) : altT('tong') ? '' : rawOf('tong'), da: altT('da') ? '' : rawOf('da'), cong: o.cong, ncc: o.ncc, sl: o.sl, extra };
   busy = true;
   let res;
   try { res = await call('item_save', { input }) } catch (e) { busy = false; toast(e); return }
@@ -678,12 +693,12 @@ $('t-sides').onclick = e => {
 };
 
 /* ----- kiểu có sẵn khi tạo mẫu mới ----- */
-function ensureComp(k, l) { if (!colOf(k)) { cols.push({ k, l, w: 150, on: 1, keep: 1, dl: 'dl-' + k }); saveCols() } }
+function ensureComp(k, l) { if (!colOf(k)) { cols.push({ k, l, w: 150, on: 1, keep: 0, dl: 'dl-' + k, ...(k === 'xxx' ? { def: 'VIETNAM' } : {}) }); saveCols() } }
 const PRESETS = [
   ['trong', 'Mẫu trống (tự soạn từ đầu)', () => ({ L: [tLine([sg('', 'shop')], true)], R: [tLine([sg('', 'ten')])] })],
   ['co_ban', 'Chữ trái · mã vạch phải', () => ({ L: [tLine([sg('', 'shop')], true), tLine([sg('', 'ten')]), tLine([sg('', 'loai')], true, true), tLine([sg('TLV: ', 'vang', 'cpl')], true), tLine([sg('TL: ', 'tong', 'cpl')])], R: [cLine('bar'), tLine([sg('', 'ma')], true)] })],
   ['qr', 'Chữ trái · mã QR phải', () => ({ L: [tLine([sg('', 'shop')], true), tLine([sg('', 'ten')]), tLine([sg('', 'loai')], true, true), tLine([sg('TLV: ', 'vang', 'cpl')], true), tLine([sg('TL: ', 'tong', 'cpl')])], R: [cLine('qr'), tLine([sg('', 'ma')], true)] })],
-  ['nsx', 'Chữ cả 2 mặt (có NSX, địa chỉ NSX)', () => ({ L: [tLine([sg('', 'shop')], true), tLine([sg('NSX: ', 'xnsx')]), tLine([sg('', 'xdc')]), tLine([sg('', 'loai'), sg('   C: ', 'cong', 'k')], true)], R: [tLine([sg('', 'ten')], true), tLine([sg('TTL: ', 'tong', 'raw'), sg(' h', 'da', 'raw')], true), tLine([sg('TLV: ', 'vang', 'gon')], true), tLine([sg('xx vnam')])] }), [['xnsx', 'NSX'], ['xdc', 'Địa chỉ NSX']]],
+  ['nsx', 'Chữ cả 2 mặt (có NSX, địa chỉ NSX)', () => ({ L: [tLine([sg('', 'shop')], true), tLine([sg('NSX: ', 'xnsx')]), tLine([sg('', 'xdc')]), tLine([sg('', 'loai'), sg('   C: ', 'cong', 'k')], true)], R: [tLine([sg('', 'ten')], true), tLine([sg('TTL: ', 'tong', 'raw'), sg(' h', 'da', 'raw')], true), tLine([sg('TLV: ', 'vang', 'gon')], true), tLine([sg('XX: ', 'xxx')])] }), [['xnsx', 'NSX'], ['xdc', 'Địa chỉ NSX'], ['xxx', 'Xuất xứ']]],
   ['mot', 'Chỉ 1 mặt: chữ + mã vạch', () => ({ L: [tLine([sg('', 'shop')], true), tLine([sg('', 'ten'), sg(' · ', 'loai')]), tLine([sg('TLV: ', 'vang', 'cpl')], true), cLine('bar')], R: [] })],
 ];
 const newId = () => 't' + Date.now().toString(36);
