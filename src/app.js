@@ -340,7 +340,7 @@ function entryData(p = 'e') { const o = read(p), extra = {}; for (const c of col
 function entryBase(o) { return { ma: o.ma || '', ten: o.ten || 'Tên món', loai: o.loai || '—', tong: o.tong || 0, da: o.da || 0, cong: o.cong || 0, ncc: o.ncc || '' } }
 function drawPv() {
   const id = hov ?? pv, it = id != null && byId(id);
-  if (it && it.id === editing && $('r-ma')) {
+  if (it && it.id === editing && $('rsave')) {
     $('pvl').textContent = 'Đang xem: ' + it.ma + ' (đang sửa)'; $('pvl').className = 'pvl row';
     $('stage').innerHTML = tagSVG(entryData('r'), tpl(), { id: 'm' }); for (const b of ['pvprint', 'pvedit', 'pvback']) $(b).classList.add('hide');
   } else if (!it) {
@@ -377,7 +377,7 @@ function rowHtml(i, v) {
 function render() {
   /* giữ chữ đang gõ và con trỏ của hàng đang sửa khi vẽ lại */
   const ae = document.activeElement, fk = ae?.id?.startsWith('r-') ? ae.id : null, caret = fk ? ae.selectionStart : null;
-  if (editing && $('r-ma')) editVals = { ...editVals, ...rawR() };
+  if (editing && $('rsave')) editVals = { ...editVals, ...rawR() };
   const v = vis(), all = rowsF(), ps = +S.ui.pageSize || 100, pages = Math.max(1, Math.ceil(all.length / ps));
   page = Math.min(Math.max(1, page), pages);
   const rows = all.slice((page - 1) * ps, page * ps);
@@ -389,7 +389,7 @@ function render() {
   $('tb').innerHTML = rows.length ? rows.map(i => rowHtml(i, v)).join('')
     : `<tr><td colspan="${v.length + 2}" class="empty">${items.length ? 'Không có món nào khớp bộ lọc.' : 'Chưa có món nào. Gõ món đầu tiên vào dòng vàng phía trên.'}</td></tr>`;
   for (const id of [...sel]) if (!byId(id)) sel.delete(id);
-  if (editing && $('r-ma')) { wireEdit(); if (fk && $(fk)) { $(fk).focus(); try { $(fk).setSelectionRange(caret, caret) } catch { } } }
+  if (editing && $('rsave')) { wireEdit(); if (fk && $(fk)) { $(fk).focus(); try { $(fk).setSelectionRange(caret, caret) } catch { } } }
   foot(rows, np);
   if (pv != null && !byId(pv)) pv = null;
   drawPv();
