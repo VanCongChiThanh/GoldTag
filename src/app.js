@@ -229,8 +229,9 @@ const byId = id => items.find(i => i.id === id);
 const isP = it => !!it.printed_at;
 const val = (it, k) => isExtra(k) || (k !== 'sl' && altT(k)) ? (it.extra?.[k] ?? '') : it[k];
 /* Cột luôn có: mã, TL tổng (bắt buộc khi lưu), số tem. */
-const ESS = { ma: 1, tong: 1, sl: 1 };
-const vis = () => { const u = usedKeys(); return cols.filter(c => ESS[c.k] || c.pin || u.has(c.k)) }, isNum = c => c.wt || c.money || c.n || c.calc;
+/* Bảng nhập chỉ có các ô mẫu tem đang in, cộng ô nào tích "Luôn hiện". Không có ô nào bị ép phải hiện:
+   mã để trống thì tự sinh, số tem thiếu thì là 1, TL tổng chỉ bắt buộc khi mẫu có dùng. */
+const vis = () => { const u = usedKeys(); return cols.filter(c => c.pin || u.has(c.k)) }, isNum = c => c.wt || c.money || c.n || c.calc;
 /* Số của một ô: cột có sẵn lấy thẳng; cột tự thêm (lưu dạng chữ gõ vào) thì đọc lại. null = không đọc được. */
 const numOf = (it, c) => { const v = val(it, c.k); return typeof v === 'number' ? v : c.wt ? parseW(v) : moneyIn(v) };
 const show = (it, c) => {
@@ -274,7 +275,7 @@ function buildHead(keep) {
   $('save').onclick = () => save(false);
   $('all').onchange = e => { rowsF().forEach(i => e.target.checked ? sel.add(i.id) : sel.delete(i.id)); render() };
   const u = usedKeys();
-  $('clist').innerHTML = cols.map((c, ix) => { const fixed = ESS[c.k] || u.has(c.k); return `<label><input type="checkbox" data-i="${ix}" ${fixed || c.pin ? 'checked' : ''} ${fixed ? 'disabled' : ''}>${esc(labelOf(c.k))}${u.has(c.k) ? ' <small>· in trên tem</small>' : ''}</label>` }).join('');
+  $('clist').innerHTML = cols.map((c, ix) => { const fixed = u.has(c.k); return `<label><input type="checkbox" data-i="${ix}" ${fixed || c.pin ? 'checked' : ''} ${fixed ? 'disabled' : ''}>${esc(labelOf(c.k))}${u.has(c.k) ? ' <small>· in trên tem</small>' : ''}</label>` }).join('');
   upd();
 }
 const kept = r => { const o = { sl: 1 }; for (const c of cols) if (c.keep && r[c.k] != null) o[c.k] = r[c.k]; return o };
@@ -290,7 +291,18 @@ function read(p = 'e') {
   };
 }
 /* Kiểm tra trọng lượng trên dòng vàng (p='e') hoặc hàng đang sửa (p='r'), tô đỏ ô sai, ghi gợi ý. */
+/* Dòng có gõ gì chưa (bỏ qua mã tự sinh, số tem, ô tự tính). */
+/* con trỏ về ô đầu tiên gõ được của dòng nhập (ô Tên nếu có) */
+const focusEntry = () => ($('e-ten') || document.querySelector('#th .ein:not([readonly]):not(#e-ma)') || $('e-ma'))?.focus();
+const filled = p => vis().some(c => !c.calc && c.k !== 'ma' && c.k !== 'sl' && rawOf(c.k, p));
+const needT = p => !!$(p + '-tong');
 function check(p) {
+  if (!needT(p)) { /* mẫu không in TL tổng: chỉ cần đã gõ gì đó */
+    const o = read(p), badD = o.da === null, ok = !badD && filled(p);
+    $(p + '-da')?.classList.toggle('err', badD); $('hint').className = 'hint' + (badD ? ' bad' : '');
+    $('hint').textContent = badD ? 'Không hiểu TL đá — gõ vd 0.085 hoặc 8l' : p === 'r' ? 'Đang sửa ' + (o.ma || '') : ok ? 'Đang nhập món mới' : 'Đang nhập món mới: gõ thông tin vào dòng vàng.';
+    return ok;
+  }
   const o = read(p), tt = altT('tong'), t = o.tong, d = o.da, badT = t === null, badD = d === null, over = !tt && !badT && !badD && d > t;
   if ($(p + '-vang') && !altT('vang')) $(p + '-vang').value = !tt && t && !badD && !over ? fmtW(Math.max(0, t - (d || 0)), gfmt('vang')) : '';
   if (tt) { /* TL tổng gõ tự do: chỉ cần có chữ */
@@ -429,15 +441,15 @@ function wireEdit() {
 }
 function cancelEdit() {
   editing = editVals = null; $('mode').textContent = MODE0; render(); upd();
-  ($('e-ten') || $('e-tong')).focus();
+  focusEntry();
 }
 async function saveEdit(andPrint) {
   if (busy || !editing) return;
-  if (!check('r')) { toast(read('r').tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); $('r-tong')?.focus(); return }
+  if (!check('r')) { toast(!needT('r') ? 'Chưa có thông tin gì để lưu' : read('r').tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); $('r-tong')?.focus(); return }
   const o = read('r'), it0 = byId(editing), extra = { ...(it0?.extra || {}) }, has = k => !!$('r-' + k);
   for (const c of cols) if (inExtra(c) && has(c.k)) extra[c.k] = rawOf(c.k, 'r');
   /* ô nào đang ẩn (mẫu tem không in) thì giữ nguyên giá trị cũ của món */
-  const input = { id: editing, ma: has('ma') ? o.ma : it0.ma, ten: has('ten') ? o.ten : it0.ten, loai: has('loai') ? o.loai : it0.loai, tong: altT('tong') ? wIn(it0.tong) : rawOf('tong', 'r'), da: !altT('da') && has('da') ? rawOf('da', 'r') : wIn(it0.da), cong: has('cong') && !altT('cong') ? o.cong : it0.cong, ncc: has('ncc') ? o.ncc : it0.ncc, sl: has('sl') ? o.sl : it0.sl, extra };
+  const input = { id: editing, ma: has('ma') ? o.ma : it0.ma, ten: has('ten') ? o.ten : it0.ten, loai: has('loai') ? o.loai : it0.loai, tong: altT('tong') || !has('tong') ? wIn(it0.tong) : rawOf('tong', 'r'), da: !altT('da') && has('da') ? rawOf('da', 'r') : wIn(it0.da), cong: has('cong') && !altT('cong') ? o.cong : it0.cong, ncc: has('ncc') ? o.ncc : it0.ncc, sl: has('sl') ? o.sl : it0.sl, extra };
   busy = true;
   let res;
   try { res = await call('item_save', { input }) } catch (e) { busy = false; toast(e); return }
@@ -446,7 +458,7 @@ async function saveEdit(andPrint) {
   items = items.map(x => x.id === it.id ? it : x);
   S.shop.next = res.next; lastNew = it.id; editing = editVals = null;
   $('mode').textContent = MODE0; lists(); render(); upd();
-  ($('e-ten') || $('e-tong')).focus();
+  focusEntry();
   if (andPrint) await printIds([it.id], 'Đã cập nhật ' + it.ma + ' và ');
   else toast('Đã cập nhật ' + it.ma);
 }
@@ -457,7 +469,7 @@ function openZoom() { $('zstage').innerHTML = $('stage').innerHTML.replaceAll('c
 $('pvzoom').onclick = openZoom; $('stage').onclick = openZoom;
 $('zdlg').onclick = () => $('zdlg').close();
 $('pvedit').onclick = () => { const id = hov ?? pv; if (id != null) editItem(id) };
-$('pvback').onclick = () => { pv = hov = null; drawPv(); ($('e-ten') || $('e-tong')).focus() };
+$('pvback').onclick = () => { pv = hov = null; drawPv(); focusEntry() };
 const toTop = () => { $('scroll').scrollTop = 0 };
 $('seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.v; page = 1; toTop(); render() };
 $('q').oninput = () => { page = 1; toTop(); render() };
@@ -478,7 +490,7 @@ $('newcol').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('a
 /* lưu dòng nhập */
 async function save(andPrint) {
   if (busy) return;
-  if (!upd()) { toast(read().tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); ($('e-tong')).focus(); return }
+  if (!upd()) { toast(!needT('e') ? 'Gõ thông tin món vào dòng vàng trước' : read().tong ? 'Chưa lưu được — kiểm tra trọng lượng' : 'Chưa nhập TL tổng'); ($('e-tong') || document.querySelector('#th .ein:not([readonly])'))?.focus(); return }
   const o = read(), extra = {};
   for (const c of cols) if (inExtra(c) && $('e-' + c.k)) extra[c.k] = rawOf(c.k);
   const input = { id: null, ma: o.ma, ten: o.ten, loai: o.loai, tong: altT('tong') ? '' : rawOf('tong'), da: altT('da') ? '' : rawOf('da'), cong: o.cong, ncc: o.ncc, sl: o.sl, extra };
@@ -491,14 +503,14 @@ async function save(andPrint) {
   S.shop.next = res.next; lastNew = it.id; lists();
   /* giữ lại các thành phần có đánh dấu "Giữ cho món sau" (mặc định: loại vàng, NCC, tiền công) */
   buildHead(kept(raw()));
-  render(); ($('e-ten') || $('e-tong')).focus();
+  render(); focusEntry();
   if (andPrint) await printIds([it.id], 'Đã lưu ' + it.ma + ' và ');
   else toast('Đã lưu ' + it.ma + ' vào danh sách chưa in');
 }
 function ekey(e) {
   if (e.key === 'Enter') { e.preventDefault(); save(e.ctrlKey || e.metaKey) }
   if (e.key === 'Escape') {
-    buildHead(kept(raw())); ($('e-ten') || $('e-tong')).focus();
+    buildHead(kept(raw())); focusEntry();
   }
 }
 
@@ -770,8 +782,8 @@ function drawComps() {
     ${typeSel(c)}
     ${isW(c.k) ? `<select class="mini" data-a="gf" title="Cách ghi trong bảng nhập">${WFMTS.map(([v, l]) => `<option value="${v}"${gfmt(c.k, tp) === v ? ' selected' : ''}>Bảng: ${l}</option>`).join('')}</select>` : '<span></span>'}
     ${c.calc || LOCK[c.k] ? '<span></span>' : `<input data-a="def" value="${esc(c.def || '')}" placeholder="Mặc định" title="Khi nhập món mới, ô này tự điền sẵn giá trị này (sửa được)" autocomplete="off">`}
-    <span class="cuse${u.has(c.k) ? ' on' : ''}">${u.has(c.k) ? 'Có in trên mẫu' : ESS[c.k] ? 'Luôn có' : 'Không in'}</span>
-    <label class="chk" title="Tích để cột này luôn hiện trong bảng nhập, kể cả khi mẫu mặc định không in"><input type="checkbox" data-a="pin"${ESS[c.k] || c.pin ? ' checked' : ''}${ESS[c.k] ? ' disabled' : ''}> Luôn hiện</label>
+    <span class="cuse${u.has(c.k) ? ' on' : ''}">${u.has(c.k) ? 'Có in trên mẫu' : 'Không in'}</span>
+    <label class="chk" title="Tích để cột này luôn hiện trong bảng nhập, kể cả khi mẫu mặc định không in"><input type="checkbox" data-a="pin"${c.pin ? ' checked' : ''}> Luôn hiện</label>
     ${c.calc || c.k === 'ma' ? '<span></span>' : `<label class="chk"><input type="checkbox" data-a="keep"${c.keep ? ' checked' : ''}> Giữ cho món sau</label>`}
     ${isExtra(c.k) ? '<button class="btn sm" data-a="del" type="button">Xoá</button>' : '<span></span>'}</div>`).join('');
 }
@@ -983,7 +995,7 @@ $('snav').onclick = e => {
 $('nav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v;
   for (const x of $('nav').children) x.classList.toggle('on', x === b); $('v-work').hidden = v !== 'work'; $('v-set').hidden = v !== 'set';
-  if (v === 'set') { fillShop(); fillTpl(); fillPrn(); fillUi(); drawSet() } else { lists(); buildHead(raw()); render(); ($('e-ten') || $('e-tong')).focus() }
+  if (v === 'set') { fillShop(); fillTpl(); fillPrn(); fillUi(); drawSet() } else { lists(); buildHead(raw()); render(); focusEntry() }
 };
 
 let tt;

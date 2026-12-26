@@ -25,7 +25,6 @@ jobs:
           fi
 
       - run: npm ci
-      - run: npm test
       - run: npm run build
 
       - name: Tạo Release

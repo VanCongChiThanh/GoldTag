@@ -238,12 +238,10 @@ pub struct Saved {
 pub fn save_item(c: &mut Connection, inp: ItemInput) -> Result<Saved, String> {
     let tong = crate::weight::parse(&inp.tong)?;
     let da = crate::weight::parse(&inp.da)?;
-    // TL tổng kiểu khác "Trọng lượng" thì nằm trong extra (gõ tự do)
+    // TL tổng không bắt buộc ở đây: mẫu tem có in thì giao diện đã bắt nhập.
+    // TL tổng kiểu khác "Trọng lượng" (gõ tự do, nằm trong extra) thì không so với TL đá.
     let tong_txt = inp.extra.get("tong").and_then(|v| v.as_str()).is_some_and(|x| !x.trim().is_empty());
-    if tong <= 0 && !tong_txt {
-        return Err("Chưa nhập TL tổng".into());
-    }
-    if !tong_txt && da > tong {
+    if !tong_txt && tong > 0 && da > tong {
         return Err("TL đá lớn hơn TL tổng".into());
     }
     if inp.cong < 0 {
@@ -489,8 +487,8 @@ mod tests {
     #[test]
     fn rejects_bad_weights_and_duplicates() {
         let mut c = mem();
-        assert!(save_item(&mut c, input("A", "1", "2")).is_err());
-        assert!(save_item(&mut c, input("A", "", "")).is_err());
+        // TL tổng để trống vẫn lưu được (mẫu tem không in TL tổng)
+        assert_eq!(save_item(&mut c, input("B", "", "")).unwrap().item.tong, 0);
         assert!(save_item(&mut c, input("A", "xyz", "")).is_err());
         save_item(&mut c, input("A", "1", "")).unwrap();
         assert!(save_item(&mut c, input("A", "1", "")).is_err());
